@@ -1,0 +1,305 @@
+# 第三方软件与文本声明
+
+核对日期：2026年12月3日。本文件记录实际安装包、锁定版本、包内许可证及复制的古典文本来源；没有为ArcanaVerse的原创代码、编辑文字或整体项目设定许可证。`package.json`中的`private: true`用于防止误发布npm包，也不等于一份项目许可证。
+
+## 古典文本与编辑来源
+
+`src/data/zhouyi.ts`收录64卦卦辞、384条爻辞及用九/用六。古代中文原文来自维基文库[《周易》](https://zh.wikisource.org/wiki/周易)，采集日期为2026年12月3日；没有复制现代译文或注释。各条`source`与`revision`保留具体页面和历史修订号，例如乾卦修订2404991。固定历史版本可用`https://zh.wikisource.org/w/index.php?oldid=<revision>`读取；相应页面历史列出维基文库贡献者。
+
+本地处理移除了维基标记，将古文按卦、卦辞、六爻和特殊用辞组织为结构化数据，并在异读模板中保留正文读法。古代作品本身属于公有领域；维基文库的现代贡献另受该站[版权说明](https://zh.wikisource.org/wiki/Wikisource:版權信息)和页面所列许可约束。核对时该站贡献声明为CC BY-SA 4.0及GFDL，页脚列出[Creative Commons署名—相同方式共享4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh)。保留贡献者页面、修订号和修改说明用于来源追溯；这里不将可能受保护的现代编辑贡献改称为本项目原创或另行授权。各文本的具体声明以对应源页面及历史版本为准。
+
+知识库条目和塔罗、符文、数秘、卡巴拉、矿物观察提示为本项目编写的概述或提示。参考文献链接不表示复制其全部内容或获得机构背书。没有随项目分发现代商业塔罗牌画、现代经典译本PDF、馆藏图片、Swiss Ephemeris引擎或外部字体文件。页面使用本地系统字体、原创CSS/SVG装饰及下列Lucide图标。
+
+知识目录新增的《奇门遁甲统宗》与《神相全编》扫描本仅链接到来源；前者概述核对过的术语，后者只使用书目与目录题名信息，没有将扫描PDF或馆藏图像打包进项目。Cheiro手相术语经国会图书馆提供的1898年扫描镜像OCR核对，项目也未分发该书影像或整本文字。具体核验层次见[SOURCES.md](SOURCES.md)。
+
+## 软件清单
+
+以下表格由核对时的`package.json`、`package-lock.json`及已安装包的`package.json`生成。具体第三方许可原文保留在安装包中；运行时依赖原文另汇集在本文件末尾。构建/测试工具的许可证路径按`node_modules/<包名>/`给出，其附带的第三方声明也应随相关工具分发保留。
+
+### Runtime dependencies
+
+| Package            | Installed version | License | Local license path                                    |
+| ------------------ | ----------------- | ------- | ----------------------------------------------------- |
+| `astronomy-engine` | 2.1.19            | MIT     | `node_modules/astronomy-engine/astronomy.js (header)` |
+| `iztro`            | 2.6.5             | MIT     | `node_modules/iztro/LICENSE`                          |
+| `lucide-react`     | 0.468.0           | ISC     | `node_modules/lucide-react/LICENSE`                   |
+| `lunar-typescript` | 1.8.7             | MIT     | `node_modules/lunar-typescript/LICENSE`               |
+| `react`            | 19.3.1            | MIT     | `node_modules/react/LICENSE`                          |
+| `react-dom`        | 19.3.1            | MIT     | `node_modules/react-dom/LICENSE`                      |
+| `dayjs`            | 1.11.23           | MIT     | `node_modules/dayjs/LICENSE`                          |
+| `i18next`          | 26.3.4            | MIT     | `node_modules/i18next/LICENSE`                        |
+| `lunar-lite`       | 0.2.9             | MIT     | `node_modules/lunar-lite/LICENSE`                     |
+| `scheduler`        | 0.28.0            | MIT     | `node_modules/scheduler/LICENSE`                      |
+
+### Development and validation tools
+
+| Package                | Installed version | License    | Local license path                          |
+| ---------------------- | ----------------- | ---------- | ------------------------------------------- |
+| `@playwright/test`     | 1.65.2            | Apache-2.0 | `node_modules/@playwright/test/LICENSE`     |
+| `@types/react`         | 19.3.3            | MIT        | `node_modules/@types/react/LICENSE`         |
+| `@types/react-dom`     | 19.3.0            | MIT        | `node_modules/@types/react-dom/LICENSE`     |
+| `@vitejs/plugin-react` | 5.2.0             | MIT        | `node_modules/@vitejs/plugin-react/LICENSE` |
+| `prettier`             | 3.10.1            | MIT        | `node_modules/prettier/LICENSE`             |
+| `typescript`           | 5.9.3             | Apache-2.0 | `node_modules/typescript/LICENSE.txt`       |
+| `vite`                 | 7.3.8             | MIT        | `node_modules/vite/LICENSE.md`              |
+| `vitest`               | 4.1.12            | MIT        | `node_modules/vitest/LICENSE.md`            |
+
+完整传递依赖版本见package-lock.json；上表运行依赖包括生产关系中的dayjs、i18next、lunar-lite和scheduler。开发工具可能包含其他许可证的传递组件，保留各安装包附带的LICENSE、NOTICE或ThirdPartyNoticeText文件。开发工具清单不表示它们均被嵌入浏览器产物。
+
+## 浏览器运行依赖的许可证原文
+
+以下许可只描述对应第三方组件。相同许可的重复原文是为了保留各包自己的版权署名。Astronomy Engine未单独提供LICENSE文件，原文取自其JavaScript源文件头的`@preserve`块。
+
+### astronomy-engine 2.1.19
+
+```text
+MIT License
+
+Copyright (c) 2019-2023 Don Cross <cosinekitty@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### iztro 2.6.5
+
+```text
+MIT License
+
+Copyright (c) 2023 All Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### lucide-react 0.468.0
+
+```text
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+### lunar-typescript 1.8.7
+
+```text
+MIT License
+
+Copyright (c) 2020 6tail
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### react 19.3.1
+
+```text
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### react-dom 19.3.1
+
+```text
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### dayjs 1.11.23
+
+```text
+MIT License
+
+Copyright (c) 2018-present, iamkun
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### i18next 26.3.4
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2011-present i18next
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### lunar-lite 0.2.9
+
+```text
+MIT License
+
+Copyright (c) 2023 Sylar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### scheduler 0.28.0
+
+```text
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

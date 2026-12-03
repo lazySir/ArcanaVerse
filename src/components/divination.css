@@ -1,0 +1,388 @@
+.dv-tool {
+  color: #e9e5dc;
+  min-width: 0;
+}
+.dv-tool .tool-form {
+  margin-bottom: 24px;
+}
+.dv-tool input,
+.dv-tool select {
+  width: 100%;
+  min-width: 0;
+}
+.dv-tool .field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.dv-tool .field small {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.dv-tool .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.dv-line-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.dv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dv-small {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.dv-error {
+  color: #f3b7a2 !important;
+  border-color: #a45c46 !important;
+}
+.dv-hex-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 24px 0;
+}
+.dv-hex-card {
+  text-align: center;
+  padding: 22px 12px;
+  border: 1px solid #343a31;
+  border-radius: 12px;
+  background: #131815;
+  min-width: 0;
+}
+.dv-hex-card h3 {
+  margin: 18px 0 6px;
+  font-size: 22px;
+  font-weight: 500;
+}
+.dv-hex-card p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+.dv-hex {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 92px;
+  position: relative;
+  margin: 25px auto;
+}
+.dv-yao {
+  display: flex;
+  gap: 13px;
+  height: 8px;
+  position: relative;
+  color: #d2b67a;
+}
+.dv-yao i {
+  background: currentColor;
+  flex: 1;
+  border-radius: 1px;
+}
+.dv-yao.is-yang {
+  gap: 0;
+}
+.dv-yao.is-moving {
+  color: #e6a17b;
+}
+.dv-yao b {
+  position: absolute;
+  right: -21px;
+  top: -6px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.dv-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 24px 0;
+}
+.dv-tool table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.dv-tool th,
+.dv-tool td {
+  border-bottom: 1px solid #343a31;
+  padding: 14px 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.dv-tool th {
+  color: #b8b6a5;
+  font-weight: 500;
+}
+.dv-tool caption {
+  text-align: left;
+  padding: 0 0 13px;
+  color: #999d91;
+  font-size: 12px;
+}
+.dv-tool table small {
+  display: block;
+  color: #949b90;
+  font-size: 11px;
+  margin-top: 7px;
+  white-space: normal;
+}
+.dv-tool .stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.dv-tool .stat-box small {
+  color: #a2a99b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.dv-sources {
+  margin-top: 28px;
+  font-size: 12px;
+  color: #929b8d;
+  line-height: 1.85;
+  border-top: 1px solid #343a31;
+  padding-top: 14px;
+}
+.dv-sources a {
+  color: #c4ad7b;
+  text-underline-offset: 4px;
+}
+.dv-sources p {
+  margin: 5px 0;
+}
+.dv-compass-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 1.2fr;
+  gap: 28px;
+  align-items: center;
+  margin: 20px 0;
+}
+.dv-compass-layout .stat-box + .stat-box {
+  margin-top: 16px;
+}
+.dv-compass {
+  color: #d2b67a;
+  display: block;
+  width: 100%;
+  max-width: 330px;
+  margin: auto;
+}
+.dv-luoshu-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 26px 0;
+}
+.dv-luoshu-layout h3 {
+  font-size: 16px;
+  font-weight: 500;
+}
+.dv-nine-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid #3c4337;
+  border-left: 1px solid #3c4337;
+}
+.dv-nine-grid > div {
+  padding: 18px 5px;
+  text-align: center;
+  background: #131815;
+  border-right: 1px solid #3c4337;
+  border-bottom: 1px solid #3c4337;
+}
+.dv-nine-grid small {
+  display: block;
+  font-size: 11px;
+  color: #9ea594;
+}
+.dv-nine-grid strong {
+  display: block;
+  font-size: 30px;
+  font-weight: 400;
+  font-family: Georgia, serif;
+  color: #d2b67a;
+  margin-top: 8px;
+}
+.dv-nine-grid .is-center {
+  background: #252a1f;
+}
+.dv-date-table {
+  min-width: 720px;
+}
+.dv-tool .dv-date-table td:nth-last-child(-n + 2) {
+  white-space: normal;
+  min-width: 170px;
+  font-size: 12px;
+  line-height: 1.9;
+  max-width: 250px;
+}
+.dv-name-grids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px;
+  margin: 25px 0;
+}
+.dv-talents {
+  display: flex;
+  gap: 14px;
+  margin: 18px 0;
+}
+.dv-talents > div {
+  flex: 1;
+  border: 1px solid #3c4337;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+}
+.dv-talents span,
+.dv-talents small {
+  display: block;
+  font-size: 12px;
+  color: #9ea594;
+}
+.dv-talents strong {
+  display: block;
+  color: #d2b67a;
+  font-size: 32px;
+  font-weight: 400;
+  margin: 10px 0;
+}
+.dv-classic {
+  border: 1px solid #384032;
+  border-radius: 12px;
+  background: #131815;
+  padding: 22px;
+  margin: 24px 0;
+  line-height: 1.9;
+}
+.dv-classic h3 {
+  font-family: Georgia, 'Noto Serif SC', serif;
+  font-weight: 500;
+}
+.dv-classic blockquote {
+  margin: 16px 0;
+  padding: 12px 18px;
+  border-left: 2px solid #d2b67a;
+  color: #ded5bd;
+  font-size: 17px;
+}
+.dv-classic details {
+  border-top: 1px solid #343a31;
+  padding: 14px 0;
+}
+.dv-classic summary {
+  cursor: pointer;
+  color: #cbb78b;
+}
+.dv-classic summary:focus-visible {
+  outline: 2px solid #d2b67a;
+  outline-offset: 5px;
+}
+.dv-classic a {
+  color: #d2b67a;
+}
+.dv-flight-grid {
+  max-width: 640px;
+  margin: 22px auto;
+}
+.dv-star-pair {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  font-family: Georgia, serif;
+  color: #d2b67a;
+  font-size: 34px;
+  padding: 12px 0 8px;
+}
+.dv-star-pair small {
+  font: 10px sans-serif;
+  margin-bottom: 5px;
+}
+.dv-period-star {
+  font-size: 12px;
+  color: #a8ad9d;
+}
+.dv-tool button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 650px) {
+  .dv-tool .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .dv-line-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dv-hex-trio {
+    gap: 8px;
+  }
+  .dv-hex-card {
+    padding: 18px 5px;
+  }
+  .dv-hex-card h3 {
+    font-size: 16px;
+  }
+  .dv-hex-card .eyebrow {
+    font-size: 9px;
+  }
+  .dv-hex {
+    width: 65px;
+    gap: 7px;
+  }
+  .dv-yao {
+    height: 6px;
+    gap: 10px;
+  }
+  .dv-yao b {
+    right: -14px;
+    font-size: 11px;
+  }
+  .dv-compass-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .dv-compass {
+    max-width: 260px;
+  }
+  .dv-luoshu-layout {
+    gap: 12px;
+  }
+  .dv-nine-grid > div {
+    padding: 14px 3px;
+  }
+  .dv-nine-grid strong {
+    font-size: 25px;
+  }
+  .dv-nine-grid small {
+    font-size: 10px;
+  }
+  .dv-tool th,
+  .dv-tool td {
+    padding: 11px 9px;
+  }
+  .dv-tool .result-heading {
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .dv-actions .button {
+    flex: 1;
+  }
+  .dv-talents {
+    gap: 8px;
+  }
+  .dv-talents > div {
+    padding: 16px 8px;
+  }
+}
