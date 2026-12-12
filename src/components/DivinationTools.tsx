@@ -62,7 +62,9 @@ function withDivinationProvenance(tool: string, data: unknown) {
     tool === 'fengshui'
       ? [
           '三元下卦或沈氏替卦依 chart.method；运数、朝向、同元取山、阴阳顺逆与替星推导随 chart 保存。',
-          '八宅以命卦和坐山宅卦分别起伏位，八方顺布大游年；命卦以立春为年界，所选年界与公式随 gua 保存。',
+          value.gua
+            ? '八宅以命卦和坐山宅卦分别起伏位，八方顺布大游年；命卦以立春为年界，所选年界与公式随 gua 保存。'
+            : '本次未启用个人命卦；只按坐山宅卦起伏位，八方顺布大游年，不使用出生资料。',
         ]
       : tool === 'name'
         ? [

@@ -6,7 +6,7 @@ const page = await browser.newPage({
   deviceScaleFactor: 1,
   reducedMotion: 'reduce',
 });
-await page.goto(process.env.ARCANA_TEST_URL || 'http://127.0.0.1:5174');
+await page.goto(process.env.ARCANA_TEST_URL || 'http://127.0.0.1:4174');
 await page.locator('.tool-card').first().waitFor();
 await page.evaluate(() => document.fonts.ready);
 await fs.mkdir('.local/screenshots', { recursive: true });

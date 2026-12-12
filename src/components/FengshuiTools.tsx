@@ -62,10 +62,11 @@ export default function FengshuiTools({ onSave }: Props) {
     [method, setMethod] = useState<'basic' | 'replacement'>('basic');
   const [error, setError] = useState(''),
     [dirty, setDirty] = useState(false);
+  const [includePersonal, setIncludePersonal] = useState(false);
   type Result = {
     chart: ReturnType<typeof flyStars>;
-    gua: ReturnType<typeof mingGua>;
-    person: ReturnType<typeof eightMansions>;
+    gua: ReturnType<typeof mingGua> | null;
+    person: ReturnType<typeof eightMansions> | null;
     house: ReturnType<typeof eightMansions>;
   };
   const [result, setResult] = useState<Result | null>(null);
@@ -73,11 +74,11 @@ export default function FengshuiTools({ onSave }: Props) {
     e.preventDefault();
     try {
       const actual = flyStars(Number(period), Number(angle), method);
-      const gua = mingGua(Number(year), gender, boundary === 'before');
+      const gua = includePersonal ? mingGua(Number(year), gender, boundary === 'before') : null;
       setResult({
         chart: actual,
         gua,
-        person: eightMansions(gua.number),
+        person: gua ? eightMansions(gua.number) : null,
         house: eightMansions(actual.houseGua),
       });
       setDirty(false);
@@ -114,29 +115,43 @@ export default function FengshuiTools({ onSave }: Props) {
               <option value="replacement">沈氏替卦 · 兼向</option>
             </select>
           </Field>
-          <Field label="出生公历年">
+          <label className="fengshui-personal-toggle">
             <input
-              type="number"
-              required
-              min="1900"
-              max="2100"
-              step="1"
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
+              type="checkbox"
+              checked={includePersonal}
+              onChange={(event) => setIncludePersonal(event.target.checked)}
             />
-          </Field>
-          <Field label="传统命卦公式">
-            <select value={gender} onChange={(e) => setGender(e.target.value as 'male' | 'female')}>
-              <option value="male">男命公式</option>
-              <option value="female">女命公式</option>
-            </select>
-          </Field>
-          <Field label="出生与当年立春时刻" hint="先自行核对当年节气时刻；立春前归上一年。">
-            <select value={boundary} onChange={(e) => setBoundary(e.target.value)}>
-              <option value="after">立春时刻或之后</option>
-              <option value="before">立春时刻之前</option>
-            </select>
-          </Field>
+            <span>
+              加算个人命卦（需要出生资料）<small>玄空三盘与宅卦不需要出生资料。</small>
+            </span>
+          </label>
+          {includePersonal && (
+            <>
+              <Field label="出生公历年">
+                <input
+                  type="number"
+                  required
+                  min="1900"
+                  max="2100"
+                  step="1"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                />
+              </Field>
+              <Field label="传统命卦公式">
+                <select value={gender} onChange={(e) => setGender(e.target.value as 'male' | 'female')}>
+                  <option value="male">男命公式</option>
+                  <option value="female">女命公式</option>
+                </select>
+              </Field>
+              <Field label="出生与当年立春时刻" hint="先自行核对当年节气时刻；立春前归上一年。">
+                <select value={boundary} onChange={(e) => setBoundary(e.target.value)}>
+                  <option value="after">立春时刻或之后</option>
+                  <option value="before">立春时刻之前</option>
+                </select>
+              </Field>
+            </>
+          )}
         </div>
         <button type="submit" className="button primary">
           排三盘与八宅
@@ -190,14 +205,15 @@ export default function FengshuiTools({ onSave }: Props) {
               </small>
             </div>
             <div className="stat-box">
-              <span>命卦 / 宅卦</span>
+              <span>{result.gua ? '命卦 / 宅卦' : '宅卦'}</span>
               <strong>
-                {result.gua.name}
-                {result.gua.number} / {LUO_SHU.find((c) => c.value === result.chart.houseGua)?.trigram}
+                {result.gua ? `${result.gua.name}${result.gua.number} / ` : ''}
+                {LUO_SHU.find((c) => c.value === result.chart.houseGua)?.trigram}
                 {result.chart.houseGua}
               </strong>
               <small>
-                {result.gua.group} · 命卦计算年 {result.gua.effectiveYear}；宅卦按坐山八方确定
+                {result.gua ? `${result.gua.group} · 命卦计算年 ${result.gua.effectiveYear}；` : ''}
+                宅卦按坐山八方确定
               </small>
             </div>
           </div>
@@ -269,35 +285,48 @@ export default function FengshuiTools({ onSave }: Props) {
           </p>
           <h3>八宅 · 八方大游年</h3>
           <p className="muted">
-            命卦与宅卦分别作为伏位起点。此处用八方顺布的大游年法；门起法需要另设门卦，不能混用。
+            {result.person
+              ? '命卦与宅卦分别作为伏位起点。'
+              : '本次仅以宅卦作为伏位起点，未使用个人出生资料。'}
+            此处用八方顺布的大游年法；门起法需要另设门卦，不能混用。
           </p>
           <div className="dv-table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
                   <th>方位 / 卦</th>
-                  <th>命卦关系</th>
-                  <th>星名</th>
+                  {result.person && (
+                    <>
+                      <th>命卦关系</th>
+                      <th>命卦星名</th>
+                    </>
+                  )}
                   <th>宅卦关系</th>
+                  <th>宅卦星名</th>
                 </tr>
               </thead>
               <tbody>
-                {result.person.map((p, i) => (
+                {result.house.map((p, i) => (
                   <tr key={p.direction}>
                     <th>
                       {p.direction} · {p.trigram}
                     </th>
+                    {result.person && (
+                      <>
+                        <td>{result.person[i].relation}</td>
+                        <td>{result.person[i].star}</td>
+                      </>
+                    )}
                     <td>{p.relation}</td>
                     <td>{p.star}</td>
-                    <td>{result.house[i].relation}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="notice">
-            “生气、天医、延年、伏位、六煞、五鬼、祸害、绝命”是传统关系名称。数表不衡量建筑结构、健康或财富风险。命卦公式：
-            {result.gua.formula}。
+            “生气、天医、延年、伏位、六煞、五鬼、祸害、绝命”是传统关系名称。数表不衡量建筑结构、健康或财富风险。
+            {result.gua ? `命卦公式：${result.gua.formula}。` : '本次未启用个人命卦。'}
           </p>
           <div className="source-note dv-sources">
             <p>{DIVINATION_VERSION} · 三元下卦 / 沈氏替卦 / 大游年顺布</p>

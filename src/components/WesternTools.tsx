@@ -272,7 +272,7 @@ type AstroResult = {
 };
 function AstrologyTool({ tool, onSave }: Props) {
   const initialMode = MODES.find((m) => m.id === tool)?.id ?? 'natal';
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const mode = initialMode;
   const [date, setDate] = useState('1995-06-15'),
     [time, setTime] = useState('12:00'),
     [offset, setOffset] = useState('8');
@@ -290,9 +290,6 @@ function AstrologyTool({ tool, onSave }: Props) {
   const [houseSystem, setHouseSystem] = useState<HouseSystem | 'none'>('whole-sign');
   const [result, setResult] = useState<AstroResult | null>(null),
     [error, setError] = useState('');
-  useEffect(() => {
-    setMode(MODES.find((m) => m.id === tool)?.id ?? 'natal');
-  }, [tool]);
   useEffect(() => {
     setResult(null);
     setError('');
@@ -404,7 +401,14 @@ function AstrologyTool({ tool, onSave }: Props) {
       </Heading>
       <div className="west-mode-tabs" aria-label="星盘模式">
         {MODES.map((m) => (
-          <button type="button" key={m.id} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>
+          <button
+            type="button"
+            key={m.id}
+            aria-pressed={mode === m.id}
+            onClick={() => {
+              if (mode !== m.id) window.location.hash = `/workshop/${m.id}`;
+            }}
+          >
             {m.name}
           </button>
         ))}
@@ -412,7 +416,15 @@ function AstrologyTool({ tool, onSave }: Props) {
       <div className="west-astro-workspace">
         <form className="tool-form" onSubmit={run}>
           <fieldset>
-            <legend>{twoCharts ? (mode === 'transit' ? '本命时刻' : '第一张星盘') : '输入出生时刻'}</legend>
+            <legend>
+              {twoCharts
+                ? mode === 'transit'
+                  ? '本命时刻'
+                  : '第一张星盘'
+                : tool === 'astrology'
+                  ? '所选时刻'
+                  : '输入出生时刻'}
+            </legend>
             <div className="form-grid">
               <label className="field">
                 公历日期

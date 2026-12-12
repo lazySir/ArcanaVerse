@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, Component } from 'react';
+import { Suspense, lazy, useEffect, useState, useRef, Component } from 'react';
 import type { ReactNode, FormEvent, ErrorInfo } from 'react';
 import {
   ArrowRight,
@@ -16,6 +16,7 @@ import {
   Layers3,
   Library,
   Menu,
+  NotebookPen,
   Search,
   Settings2,
   ShieldCheck,
@@ -28,6 +29,8 @@ import { toolDefinitions } from './data/tools';
 import type { ToolDefinition } from './data/tools';
 import { Astrolabe, Symbol } from './components/Symbol';
 import { SnapshotView } from './components/SnapshotView';
+import ToolFinder from './components/ToolFinder';
+import { ToolGuide } from './components/ToolGuide';
 import {
   BOOKMARK_KEY,
   createRecord,
@@ -43,11 +46,13 @@ const WesternTools = lazy(() => import('./components/WesternTools'));
 const TimeTools = lazy(() => import('./components/TimeTools'));
 const QimenTools = lazy(() => import('./components/QimenTools'));
 const FoundationsTools = lazy(() => import('./components/FoundationsTools'));
+const DecisionNotebook = lazy(() => import('./components/DecisionNotebook'));
 
-type Page = 'explore' | 'workshop' | 'library' | 'records' | 'sources';
+type Page = 'explore' | 'workshop' | 'decisions' | 'library' | 'records' | 'sources';
 const navItems = [
   { id: 'explore', label: '探索万象', sub: 'Explore', icon: Compass },
-  { id: 'workshop', label: '排盘工坊', sub: 'Workspace', icon: Layers3 },
+  { id: 'workshop', label: '工具工坊', sub: 'Workspace', icon: Layers3 },
+  { id: 'decisions', label: '决策手记', sub: 'Decisions', icon: NotebookPen },
   { id: 'library', label: '知识典藏', sub: 'Library', icon: BookOpen },
   { id: 'records', label: '我的记录', sub: 'My collection', icon: Bookmark },
   { id: 'sources', label: '规则与来源', sub: 'Method & sources', icon: ShieldCheck },
@@ -67,7 +72,14 @@ const kindNames = {
 function currentRoute() {
   const [path, query] = window.location.hash.replace(/^#\/?/, '').split('?');
   const parts = (path || 'explore').split('/');
-  return { page: parts[0] as Page, id: parts[1] || '', query: new URLSearchParams(query).get('q') || '' };
+  const params = new URLSearchParams(query);
+  return {
+    page: parts[0] as Page,
+    id: parts[1] || '',
+    query: params.get('q') || '',
+    tool: params.get('tool') || '',
+    record: params.get('record') || '',
+  };
 }
 function go(path: string) {
   window.location.hash = `/${path}`;
@@ -109,19 +121,73 @@ class ToolBoundary extends Component<{ children: ReactNode }, { error: boolean }
 export default function App() {
   const [route, setRoute] = useState(currentRoute);
   const [menu, setMenu] = useState(false);
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+  const sidebarRef = useRef<HTMLElement>(null);
   const [records, setRecords] = useState(readRecords);
   const [bookmarks, setBookmarks] = useState(readBookmarks);
   const [toast, setToast] = useState('');
   const [globalQuery, setGlobalQuery] = useState('');
+  const [latestSaved, setLatestSaved] = useState<SavedRecord | null>(null);
   useEffect(() => {
     const change = () => {
       setRoute(currentRoute());
       setMenu(false);
+      setLatestSaved(null);
       window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
     };
     window.addEventListener('hashchange', change);
     return () => window.removeEventListener('hashchange', change);
   }, []);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 760px)');
+    const change = () => {
+      setMobile(media.matches);
+      if (!media.matches) setMenu(false);
+    };
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+  useEffect(() => {
+    const close = () => setMenu(false);
+    window.addEventListener('arcanaverse:request-navigation-confirm', close);
+    return () => window.removeEventListener('arcanaverse:request-navigation-confirm', close);
+  }, []);
+  useEffect(() => {
+    if (!menu || !mobile) return;
+    const drawer = sidebarRef.current;
+    const previous = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    const focusable = () =>
+      Array.from(drawer?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') || []).filter(
+        (element) => element.getClientRects().length > 0,
+      );
+    document.body.style.overflow = 'hidden';
+    focusable()[0]?.focus();
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenu(false);
+      } else if (event.key === 'Tab') {
+        const elements = focusable();
+        const first = elements[0],
+          last = elements.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', keyboard);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', keyboard);
+      previous?.focus({ preventScroll: true });
+    };
+  }, [menu, mobile]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(''), 4200);
@@ -141,9 +207,11 @@ export default function App() {
   }, []);
   const save = (title: string, data: unknown) => {
     try {
-      const next = [createRecord(title, route.id || 'bazi', data), ...records].slice(0, 200);
+      const record = createRecord(title, route.id || 'bazi', data);
+      const next = [record, ...records].slice(0, 200);
       writeRecords(next);
       setRecords(next);
+      setLatestSaved(record);
       setToast('已保存到「我的记录」，仅留在此浏览器。');
       return true;
     } catch {
@@ -190,8 +258,27 @@ export default function App() {
       >
         跳至主要内容
       </a>
-      {menu && <button className="sidebar-scrim" aria-label="关闭导航" onClick={() => setMenu(false)} />}
-      <aside className={`sidebar ${menu ? 'is-open' : ''}`}>
+      {menu && (
+        <button
+          className="sidebar-scrim"
+          aria-label="关闭导航遮罩"
+          tabIndex={-1}
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <aside
+        id="navigation-drawer"
+        ref={sidebarRef}
+        className={`sidebar ${menu ? 'is-open' : ''}`}
+        inert={mobile && !menu}
+        aria-hidden={mobile && !menu ? true : undefined}
+        role={mobile && menu ? 'dialog' : undefined}
+        aria-modal={mobile && menu ? true : undefined}
+        aria-label="网站导航"
+      >
+        <button className="icon-button drawer-close" aria-label="关闭导航" onClick={() => setMenu(false)}>
+          <X size={20} aria-hidden="true" />
+        </button>
         <a href="#/explore" className="brand">
           <span className="brand-mark">
             <Flower2 size={28} strokeWidth={1} />
@@ -206,7 +293,7 @@ export default function App() {
           {navItems.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
-              href={`#/${id}${id === 'workshop' ? '/bazi' : ''}`}
+              href={`#/${id}`}
               className={`nav-item ${activePage === id ? 'active' : ''}`}
               aria-current={activePage === id ? 'page' : undefined}
             >
@@ -241,15 +328,21 @@ export default function App() {
           <a href="#/sources" className="sidebar-foot">
             <span>ARCANAVERSE</span>
             <span>
-              v1.1 <ArrowUpRight size={11} />
+              v1.2 <ArrowUpRight size={11} />
             </span>
           </a>
         </div>
       </aside>
-      <div className="app-body">
+      <div className="app-body" inert={mobile && menu}>
         <header className="topbar">
           <div className="breadcrumb">
-            <button className="icon-button mobile-menu" aria-label="打开导航" onClick={() => setMenu(true)}>
+            <button
+              className="icon-button mobile-menu"
+              aria-label="打开导航"
+              aria-expanded={menu}
+              aria-controls="navigation-drawer"
+              onClick={() => setMenu(true)}
+            >
               <Menu size={20} />
             </button>
             <span className="topbar-title">{navItems.find((n) => n.id === activePage)?.label}</span>
@@ -261,6 +354,8 @@ export default function App() {
               <Search size={15} />
               <input
                 aria-label="搜索知识与体系"
+                name="knowledge-search"
+                autoComplete="off"
                 placeholder="搜索知识、体系、关键词…"
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
@@ -278,6 +373,23 @@ export default function App() {
         <main id="main-content" tabIndex={-1}>
           {activePage === 'explore' ? (
             <Explore />
+          ) : activePage === 'decisions' ? (
+            <ToolBoundary>
+              <Suspense
+                fallback={
+                  <p className="loading-state" role="status">
+                    正在载入决策手记…
+                  </p>
+                }
+              >
+                <DecisionNotebook
+                  key={`${route.tool}-${route.record}`}
+                  toolId={route.tool}
+                  recordId={route.record}
+                  records={records}
+                />
+              </Suspense>
+            </ToolBoundary>
           ) : activePage === 'library' ? (
             <KnowledgePage
               key={`${route.id}-${route.query}`}
@@ -296,7 +408,7 @@ export default function App() {
           ) : activePage === 'sources' ? (
             <SourcesPage />
           ) : (
-            <Workshop key={route.id} id={route.id} onSave={save} />
+            <Workshop key={route.id} id={route.id} onSave={save} savedRecord={latestSaved} />
           )}
         </main>
         <footer className="app-footer">
@@ -309,11 +421,11 @@ export default function App() {
           </a>
         </footer>
       </div>
-      <nav className="bottom-nav" aria-label="手机导航">
-        {navItems.slice(0, 4).map(({ id, label, icon: Icon }) => (
+      <nav className="bottom-nav" aria-label="手机导航" inert={mobile && menu}>
+        {navItems.slice(0, 5).map(({ id, label, icon: Icon }) => (
           <a
             key={id}
-            href={`#/${id}${id === 'workshop' ? '/bazi' : ''}`}
+            href={`#/${id}`}
             className={activePage === id ? 'active' : ''}
             aria-current={activePage === id ? 'page' : undefined}
           >
@@ -370,11 +482,11 @@ function Explore() {
             在东方命理与西方象征之间，认识时间、自然与自己。
           </p>
           <div className="hero-actions">
-            <a className="button primary" href="#/workshop/bazi">
-              开启我的探索 <ArrowRight size={17} />
+            <a className="button primary" href="#/workshop">
+              找到适合的工具 <ArrowRight size={17} />
             </a>
-            <a className="text-link" href="#/library">
-              翻阅知识典藏 <ArrowUpRight size={15} />
+            <a className="text-link" href="#/decisions">
+              整理一个现实决策 <ArrowUpRight size={15} />
             </a>
           </div>
           <div className="hero-trust">
@@ -397,6 +509,7 @@ function Explore() {
           <span className="orbit-label label-two">知 其 所 以 然</span>
         </div>
       </section>
+      <ToolFinder compact />
       <section className="explore-section" aria-labelledby="systems-heading">
         <div className="section-heading">
           <div>
@@ -503,8 +616,17 @@ function ToolCard({ tool, index }: { tool: ToolDefinition; index: number }) {
   );
 }
 
-function Workshop({ id, onSave }: { id: string; onSave: (title: string, data: unknown) => boolean }) {
-  const tool = toolDefinitions.find((t) => t.id === (id || 'bazi'));
+function Workshop({
+  id,
+  onSave,
+  savedRecord,
+}: {
+  id: string;
+  onSave: (title: string, data: unknown) => boolean;
+  savedRecord: SavedRecord | null;
+}) {
+  if (!id) return <ToolFinder />;
+  const tool = toolDefinitions.find((t) => t.id === id);
   if (!tool)
     return (
       <div className="empty-state">
@@ -535,6 +657,9 @@ function Workshop({ id, onSave }: { id: string; onSave: (title: string, data: un
           </a>
         )}
       </div>
+      <a className="text-link small workshop-back" href="#/workshop">
+        ← 按目的重新选工具
+      </a>
       <div className="workshop-switch">
         <label htmlFor="tool-select">切换工具</label>
         <select id="tool-select" value={tool.id} onChange={(e) => go(`workshop/${e.target.value}`)}>
@@ -556,6 +681,7 @@ function Workshop({ id, onSave }: { id: string; onSave: (title: string, data: un
           <span className="tiny-dot" /> 在你的设备上计算
         </span>
       </div>
+      <ToolGuide toolId={tool.id} />
       <ToolBoundary key={tool.id}>
         <Suspense
           fallback={
@@ -580,6 +706,24 @@ function Workshop({ id, onSave }: { id: string; onSave: (title: string, data: un
           )}
         </Suspense>
       </ToolBoundary>
+      {savedRecord?.tool === tool.id && (
+        <section className="saved-next-step" aria-label="保存后的下一步">
+          <div>
+            <span className="eyebrow">FROM EXPLORATION TO ACTION</span>
+            <h2>已保存这次探索，接下来想做什么？</h2>
+            <p>可以回看依据，或把自己的想法写成方案与下一步行动。</p>
+          </div>
+          <a
+            className="button primary"
+            href={`#/decisions?tool=${tool.id}&record=${encodeURIComponent(savedRecord.id)}`}
+          >
+            用这条记录整理决策 <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          <a className="text-link" href="#/records">
+            回看已保存记录
+          </a>
+        </section>
+      )}
       <div className="workspace-foot">
         <ShieldCheck size={16} />
         <p>计算展示的是已声明规则下的结构。传统象征与文献记录，不等于经过科学验证的个人预测。</p>
@@ -888,11 +1032,19 @@ function RecordsPage({
         )}
       </div>
       <div className="filter-bar">
-        <button className={tab === 'records' ? 'selected' : ''} onClick={() => setTab('records')}>
+        <button
+          className={tab === 'records' ? 'selected' : ''}
+          aria-pressed={tab === 'records'}
+          onClick={() => setTab('records')}
+        >
           <History size={15} />
           探索记录 <span className="filter-number">{records.length}</span>
         </button>
-        <button className={tab === 'knowledge' ? 'selected' : ''} onClick={() => setTab('knowledge')}>
+        <button
+          className={tab === 'knowledge' ? 'selected' : ''}
+          aria-pressed={tab === 'knowledge'}
+          onClick={() => setTab('knowledge')}
+        >
           <BookOpen size={15} />
           知识收藏 <span className="filter-number">{savedEntries.length}</span>
         </button>
@@ -961,17 +1113,25 @@ function RecordsPage({
                 <div className="record-footer">
                   <button
                     className="text-link small"
+                    aria-expanded={expanded === record.id}
+                    aria-controls={`record-detail-${record.id}`}
                     onClick={() => setExpanded(expanded === record.id ? '' : record.id)}
                   >
                     {expanded === record.id ? '收起记录' : '查看完整记录'}
                     <ChevronRight size={13} />
                   </button>
+                  <a
+                    href={`#/decisions?tool=${encodeURIComponent(record.tool)}&record=${encodeURIComponent(record.id)}`}
+                    className="text-link small"
+                  >
+                    整理决策 <NotebookPen size={14} aria-hidden="true" />
+                  </a>
                   <a href={`#/workshop/${tool?.id || 'bazi'}`} className="text-link small">
                     再次探索 <ArrowUpRight size={13} />
                   </a>
                 </div>
                 {expanded === record.id && (
-                  <div className="record-detail">
+                  <div className="record-detail" id={`record-detail-${record.id}`}>
                     <p>以下为保存时的完整结果与规则快照，可导出 JSON 留存。</p>
                     <SnapshotView data={record.data} />
                   </div>
@@ -1002,7 +1162,7 @@ function EmptyCollection({ kind }: { kind: string }) {
           ? '完成计算后，点击「保存记录」即可在这里再次查看。'
           : '阅读知识条目时，点击收藏，即可在这里找到它。'}
       </p>
-      <a className="button primary" href={kind === 'records' ? '#/workshop/bazi' : '#/library'}>
+      <a className="button primary" href={kind === 'records' ? '#/workshop' : '#/library'}>
         {kind === 'records' ? '开始一次探索' : '前往知识典藏'}
         <ArrowRight size={16} />
       </a>
@@ -1082,11 +1242,20 @@ function SourcesPage() {
         <span className="muted">{sources.length} 项来源</span>
       </div>
       <div className="filter-bar">
-        <button className={kind === 'all' ? 'selected' : ''} onClick={() => setKind('all')}>
+        <button
+          className={kind === 'all' ? 'selected' : ''}
+          aria-pressed={kind === 'all'}
+          onClick={() => setKind('all')}
+        >
           全部来源
         </button>
         {Object.entries(kindNames).map(([id, label]) => (
-          <button key={id} className={kind === id ? 'selected' : ''} onClick={() => setKind(id)}>
+          <button
+            key={id}
+            className={kind === id ? 'selected' : ''}
+            aria-pressed={kind === id}
+            onClick={() => setKind(id)}
+          >
             {label}
           </button>
         ))}

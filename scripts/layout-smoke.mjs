@@ -41,10 +41,12 @@ try {
       'library',
       'sources',
       'records',
+      'workshop',
+      'decisions',
       ...tools.map((tool) => `workshop/${tool}`),
     ]) {
       await page.goto(`${baseUrl}/#/${route}`);
-      await expect(page.locator(route.startsWith('workshop') ? '.tool-panel' : 'main h1')).toBeVisible();
+      await expect(page.locator(route.startsWith('workshop/') ? '.tool-panel' : 'main h1')).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         `${width}px ${route}`,

@@ -2,6 +2,16 @@
 
 核对日期：2026年12月3日。本文件记录实际安装包、锁定版本、包内许可证及复制的古典文本来源；没有为ArcanaVerse的原创代码、编辑文字或整体项目设定许可证。`package.json`中的`private: true`用于防止误发布npm包，也不等于一份项目许可证。
 
+1.2界面与决策支持资料于2026年12月12日增补，见下节；此前文本采集、软件版本与许可核对日期保持原记录，不表示本轮重新读取了全部旧资料。
+
+## 1.2界面与决策记录设计参考
+
+- **OHRI Decision Guides：**实际阅读[Ottawa Hospital Research Institute的官方说明页](https://decisionaid.ohri.ca/decguide.html)，仅参考其关于明确问题、澄清已知信息与个人偏好、规划下一步的通用思路。官方对原表单的许可要求包括来源署名、非商业使用、不修改表单等限制；此处链接不授予本项目复制、翻译或改编原表单的权利。ArcanaVerse没有打包、复制、翻译或改编其PDF、量表、表单结构或原文；决策手记字段、提示和界面为独立设计，不沿用原表单作为可评分测量工具，不声称临床验证、机构背书或已经验证决策效果。
+- **WCAG 2.2：**实际阅读[W3C正式规范](https://www.w3.org/TR/WCAG22/)，用于界面审查、实现与测试方向。项目保留来源链接，不将整份规范复制进应用，也不把参考规范称为完整符合性认证。
+- **Vercel Web Interface Guidelines：**实际阅读[项目原始规则文件](https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md)，参考表单、焦点、导航、触控及响应式检查项。未把该规则文件复制、改编为产品内容或打包分发；该项目不是本应用运行依赖，也未因此取得对整个ArcanaVerse项目的授权或认证。
+
+上述范围是参考公开设计思想与可访问性规则，未新增受保护表单、图像、字体或报告的分发。来源登记与适用范围见[SOURCES.md](SOURCES.md)，实现及验证记录见[ITERATION-1.2.md](ITERATION-1.2.md)与[VERIFICATION-1.2.md](VERIFICATION-1.2.md)。
+
 ## 古典文本与编辑来源
 
 `src/data/zhouyi.ts`收录64卦卦辞、384条爻辞及用九/用六。古代中文原文来自维基文库[《周易》](https://zh.wikisource.org/wiki/周易)，采集日期为2026年12月3日；没有复制现代译文或注释。各条`source`与`revision`保留具体页面和历史修订号，例如乾卦修订2404991。固定历史版本可用`https://zh.wikisource.org/w/index.php?oldid=<revision>`读取；相应页面历史列出维基文库贡献者。

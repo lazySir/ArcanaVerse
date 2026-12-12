@@ -29,6 +29,22 @@ export type KnowledgeEntry = {
 
 export const sources: Source[] = [
   {
+    id: 'ohri-decision-guide',
+    title: 'Decision Guides：澄清选择、偏好与下一步',
+    author: 'Ottawa Hospital Research Institute，Patient Decision Aids Research Group',
+    url: 'https://decisionaid.ohri.ca/decguide.html',
+    kind: 'institution',
+    note: '2026-12-12实际阅读机构说明，参考界定问题、明确所知与重视事项、规划下一步的通用思路。决策手记为本项目独立设计，不复制或改写其受限授权表单，不是经验证的临床决策辅助工具。',
+  },
+  {
+    id: 'wcag22',
+    title: 'Web Content Accessibility Guidelines (WCAG) 2.2',
+    author: 'W3C',
+    url: 'https://www.w3.org/TR/WCAG22/',
+    kind: 'technical',
+    note: '交互审查参考键盘操作、焦点顺序与可见性、控件名称和目标尺寸等规范。本项目的测试范围见验收文档，不宣称完成全站WCAG认证。',
+  },
+  {
     id: 'qimen-yang-example',
     title: '《遁甲演义》冬至阳遁时奇起例',
     author: '程道生；识典古籍四库本转录',

@@ -4,15 +4,15 @@ export default defineConfig({
   timeout: 45000,
   fullyParallel: true,
   use: {
-    baseURL: process.env.ARCANA_TEST_URL || 'http://127.0.0.1:5174',
+    baseURL: process.env.ARCANA_TEST_URL || 'http://127.0.0.1:5184',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   webServer: process.env.ARCANA_TEST_URL
     ? undefined
     : {
-        command: 'npm run dev -- --port 5174 --strictPort',
-        url: 'http://127.0.0.1:5174',
+        command: 'npm run dev -- --port 5184 --strictPort',
+        url: 'http://127.0.0.1:5184',
         reuseExistingServer: !process.env.CI,
         timeout: 60000,
       },

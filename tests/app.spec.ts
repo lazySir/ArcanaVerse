@@ -73,6 +73,7 @@ test('all tool routes load without page errors or horizontal overflow', async ({
   ]) {
     await page.goto(`/#/workshop/${tool}`);
     await expect(page.locator('.tool-panel')).toBeVisible();
+    await expect(page.locator('.tool-reading-guide')).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
       `${tool} horizontal overflow`,
