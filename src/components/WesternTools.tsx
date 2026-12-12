@@ -21,6 +21,12 @@ import type { Aspect, Chart, DrawnCard, Rune } from '../engine/western';
 import { chartHouses, lahiriAyanamsa, vimshottariTimeline } from '../engine/western-advanced';
 import type { Houses, HouseSystem } from '../engine/western-advanced';
 import { CoordinateFields, HouseResults, DashaResults } from './western-advanced';
+import {
+  expressionNumber,
+  EXPRESSION_SOURCE,
+  EXPRESSION_RULES_VERSION,
+  NAME_NUMBER_TABLE,
+} from '../engine/numerology';
 import './western.css';
 
 type Props = { tool: string; onSave: (title: string, data: unknown) => boolean };
@@ -76,6 +82,7 @@ function withProvenance(data: unknown) {
       : { value: data };
   let engine = 'ArcanaVerse 本地知识笔记',
     method = '原创学习与观察记录；无个人预测计算',
+    rulesVersion = 'western-2026.12.03',
     sources: string[] = [];
   if ('display' in value) {
     engine = 'astronomy-engine@2.1.19 + ArcanaVerse western-advanced';
@@ -95,6 +102,11 @@ function withProvenance(data: unknown) {
     engine = 'Web Crypto getRandomValues';
     method = '三枚独立十二面骰；拒绝采样；宫位为随机主题，无天文计算';
     sources = [LINK.dice];
+  } else if (value.kind === 'expression') {
+    engine = 'ArcanaVerse 姓名逐字归数';
+    method = `Numerology.com出生全名所有字母合计法；A–Z循环1至9；${value.keepMasters ? '保留11/22/33' : '全部归到1至9（本站比较选项）'}；输入处理见inputPolicy；无人格评分或事件预测`;
+    rulesVersion = EXPRESSION_RULES_VERSION;
+    sources = [EXPRESSION_SOURCE, 'https://www.worldnumerology.com/numerology-expression/'];
   } else if ('steps' in value) {
     engine = 'ArcanaVerse 逐位归数';
     method = '公历生日全部数字逐位相加；主数保留规则见keepMasters；无概率或人格评分';
@@ -104,7 +116,7 @@ function withProvenance(data: unknown) {
     const mineral = value.mineral as { url?: string };
     sources = mineral.url ? [mineral.url] : [];
   }
-  return { ...value, provenance: { engine, rulesVersion: 'western-2026.12.03', method, sources } };
+  return { ...value, provenance: { engine, rulesVersion, method, sources } };
 }
 function SaveButton({ title, data, onSave }: { title: string; data: unknown; onSave: Save }) {
   const savedData = withProvenance(data),
@@ -863,41 +875,78 @@ function TarotTool({ onSave }: { onSave: Save }) {
 }
 
 function NumerologyTool({ onSave }: { onSave: Save }) {
-  const [date, setDate] = useState('1995-06-15'),
+  type NumerologyResult =
+    (ReturnType<typeof lifePath> & { kind: 'life-path' }) | ReturnType<typeof expressionNumber>;
+  const [mode, setMode] = useState<'life-path' | 'expression'>('life-path'),
+    [date, setDate] = useState('1995-06-15'),
+    [name, setName] = useState(''),
     [masters, setMasters] = useState(true),
-    [result, setResult] = useState<ReturnType<typeof lifePath> | null>(null),
+    [result, setResult] = useState<NumerologyResult | null>(null),
     [error, setError] = useState('');
   useEffect(() => {
     setResult(null);
     setError('');
-  }, [date, masters]);
+  }, [mode, date, name, masters]);
   function run(e: FormEvent) {
     e.preventDefault();
     try {
-      setResult(lifePath(date, masters));
+      setResult(
+        mode === 'expression'
+          ? expressionNumber(name, masters)
+          : { ...lifePath(date, masters), kind: 'life-path' },
+      );
       setError('');
     } catch (e) {
+      setResult(null);
       setError((e as Error).message);
     }
   }
   return (
     <section className="tool-panel west-tool">
       <Heading eyebrow="THE LANGUAGE OF NUMBERS" title="生命数秘 · 一次数字练习">
-        看见归数的每一步，再把数字作为一个书写自己的起点。
+        区分生日与姓名的计算规则，看见归数的每一步，再把数字作为一个书写自己的起点。
       </Heading>
       <form className="tool-form" onSubmit={run}>
         <div className="west-inline-fields">
           <label className="field">
-            公历出生日期
-            <input
-              type="date"
-              min="1900-01-01"
-              max="2100-12-31"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            计算方式
+            <select
+              aria-label="数秘计算方式"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as 'life-path' | 'expression')}
+            >
+              <option value="life-path">生命灵数 · 公历生日</option>
+              <option value="expression">命运数字 · 出生姓名</option>
+            </select>
           </label>
+          {mode === 'life-path' ? (
+            <label className="field">
+              公历出生日期
+              <input
+                type="date"
+                min="1900-01-01"
+                max="2100-12-31"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+          ) : (
+            <label className="field west-name-input">
+              出生全名（A–Z）
+              <input
+                aria-label="出生全名"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="例如 Nicholas Evan Smith"
+                aria-describedby="name-number-policy"
+              />
+            </label>
+          )}
           <label className="west-check">
             <input type="checkbox" checked={masters} onChange={(e) => setMasters(e.target.checked)} />
             保留主数 11、22、33
@@ -906,17 +955,72 @@ function NumerologyTool({ onSave }: { onSave: Save }) {
             计算与展开
           </button>
         </div>
+        {mode === 'expression' && (
+          <p id="name-number-policy" className="muted west-small">
+            按本来源使用出生时的完整姓名，包括中间名与连姓。仅支持A–Z，不区分大小写；半角空格、连字符 - 与撇号
+            ' ‘ ’ 不计数。
+            汉字、重音字母、数字及其他符号会报错，不自动转写或删除。最多160字符。若需转写，请自行确定拼写并保留这一约定。
+          </p>
+        )}
         <ErrorNotice error={error} />
       </form>
+      {mode === 'expression' && (
+        <details className="west-detail west-name-table">
+          <summary>查看字母表与公开示例</summary>
+          <div className="west-table-wrap">
+            <table className="data-table">
+              <caption className="west-caption">A–Z循环1至9 · 空格和允许的标点不计值</caption>
+              <thead>
+                <tr>
+                  <th>数值</th>
+                  <th>字母</th>
+                </tr>
+              </thead>
+              <tbody>
+                {NAME_NUMBER_TABLE.map((row) => (
+                  <tr key={row.value}>
+                    <th scope="row">{row.value}</th>
+                    <td>{row.letters}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted west-small">
+            Numerology.com公开示例：Nicholas Evan Smith，全部字母合计75 → 12 → 3。
+          </p>
+        </details>
+      )}
       {result && (
         <div className="result-panel west-number-result" aria-live="polite">
           <div className="west-number-orbit">
             <span>{result.value}</span>
           </div>
-          <div>
-            <span className="eyebrow">{result.date}</span>
-            <h3>{result.title}</h3>
-            <p>{result.prompt}</p>
+          <div className="west-number-detail">
+            <span className="eyebrow">
+              {result.kind === 'expression' ? 'EXPRESSION / DESTINY' : result.date}
+            </span>
+            <h3>{result.kind === 'expression' ? `命运数字 · ${result.value}` : result.title}</h3>
+            {result.kind === 'expression' ? (
+              <>
+                <p className="west-name-value">{result.normalizedName}</p>
+                <p className="muted west-small">逐字赋值（Y始终作为字母7参与）：</p>
+                <ol className="west-letter-values" aria-label="姓名逐字数值">
+                  {result.letters.map((letter) => (
+                    <li key={letter.index}>
+                      <span>{letter.letter}</span>
+                      <strong>{letter.value}</strong>
+                    </li>
+                  ))}
+                </ol>
+                <p className="muted west-small">
+                  共{result.letters.length}个字母，原始总和{result.total}；{result.ignoredSeparators.length}
+                  个允许的分隔字符未计值。
+                </p>
+              </>
+            ) : (
+              <p>{result.prompt}</p>
+            )}
             <div className="west-equations">
               {result.steps.map((s, i) => (
                 <p key={i}>{s}</p>
@@ -925,15 +1029,39 @@ function NumerologyTool({ onSave }: { onSave: Save }) {
             <p className="muted west-small">
               {result.rule} {result.keepMasters ? '遇到11、22、33时保留。' : '全部归到1至9。'}
             </p>
-            <SaveButton title={`数秘 · ${result.value} · ${result.date}`} data={result} onSave={onSave} />
+            {result.kind === 'expression' && (
+              <p className="muted west-small">
+                全字母合计法。关闭主数是本站用于比较归数结果的选项；来源默认保留11、22、33。
+              </p>
+            )}
+            <SaveButton
+              title={
+                result.kind === 'expression'
+                  ? `命运数字 · ${result.value} · ${result.normalizedName}`
+                  : `数秘 · ${result.value} · ${result.date}`
+              }
+              data={result}
+              onSave={onSave}
+            />
           </div>
         </div>
       )}
       <p className="notice">
-        这里采用“全日期逐位相加”法。其他流派的分组归数可能不同；数字是象征提示，不是人格评分或成功概率。
+        {mode === 'expression'
+          ? '这里的“命运数字”采用Numerology.com的Expression / Destiny定义：姓名全部字母先合计，随后归数。其他作者也采用分姓名部分归数，遇到主数时可能得到不同结果；本页不将两种方法混算。数字不证明人格、能力或未来事件。'
+          : '这里采用“全日期逐位相加”法。其他流派的分组归数可能不同；数字是象征提示，不是人格评分或成功概率。'}
       </p>
       <Sources>
-        <SourceLink href={LINK.numbers}>Sepharial · 近代数字象征原著</SourceLink>
+        {mode === 'expression' ? (
+          <>
+            <SourceLink href={EXPRESSION_SOURCE}>Numerology.com · 全名合计法与示例</SourceLink>
+            <SourceLink href="https://www.worldnumerology.com/numerology-expression/">
+              Hans Decoz · 字母表及不同归数方法
+            </SourceLink>
+          </>
+        ) : (
+          <SourceLink href={LINK.numbers}>Sepharial · 近代数字象征背景</SourceLink>
+        )}
       </Sources>
     </section>
   );

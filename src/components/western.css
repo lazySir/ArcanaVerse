@@ -481,6 +481,40 @@
   margin: 4px 0;
   line-height: 1.8;
 }
+.west-name-input {
+  flex: 1 1 280px;
+}
+.west-name-table {
+  margin: 20px 0;
+}
+.west-number-detail {
+  min-width: 0;
+}
+.west-name-value,
+.west-number-detail .west-equations p {
+  overflow-wrap: anywhere;
+}
+.west-letter-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.west-letter-values li {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-width: 30px;
+  padding: 5px;
+  border: 1px solid #75674366;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.west-letter-values strong {
+  color: #d9bd80;
+}
 .west-dice-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

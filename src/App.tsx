@@ -41,6 +41,7 @@ const ChineseTools = lazy(() => import('./components/ChineseTools'));
 const DivinationTools = lazy(() => import('./components/DivinationTools'));
 const WesternTools = lazy(() => import('./components/WesternTools'));
 const TimeTools = lazy(() => import('./components/TimeTools'));
+const QimenTools = lazy(() => import('./components/QimenTools'));
 const FoundationsTools = lazy(() => import('./components/FoundationsTools'));
 
 type Page = 'explore' | 'workshop' | 'library' | 'records' | 'sources';
@@ -240,7 +241,7 @@ export default function App() {
           <a href="#/sources" className="sidebar-foot">
             <span>ARCANAVERSE</span>
             <span>
-              v1.0 <ArrowUpRight size={11} />
+              v1.1 <ArrowUpRight size={11} />
             </span>
           </a>
         </div>
@@ -564,7 +565,9 @@ function Workshop({ id, onSave }: { id: string; onSave: (title: string, data: un
             </div>
           }
         >
-          {tool.id === 'time' ? (
+          {tool.id === 'qimen' ? (
+            <QimenTools onSave={onSave} />
+          ) : tool.id === 'time' ? (
             <TimeTools tool={tool.id} onSave={onSave} />
           ) : tool.family === 'foundations' ? (
             <FoundationsTools tool={tool.id} onSave={onSave} />

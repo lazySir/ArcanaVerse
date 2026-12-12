@@ -10,7 +10,24 @@
 
 知识库条目和塔罗、符文、数秘、卡巴拉、矿物观察提示为本项目编写的概述或提示。参考文献链接不表示复制其全部内容或获得机构背书。没有随项目分发现代商业塔罗牌画、现代经典译本PDF、馆藏图片、Swiss Ephemeris引擎或外部字体文件。页面使用本地系统字体、原创CSS/SVG装饰及下列Lucide图标。
 
-知识目录新增的《奇门遁甲统宗》与《神相全编》扫描本仅链接到来源；前者概述核对过的术语，后者只使用书目与目录题名信息，没有将扫描PDF或馆藏图像打包进项目。Cheiro手相术语经国会图书馆提供的1898年扫描镜像OCR核对，项目也未分发该书影像或整本文字。具体核验层次见[SOURCES.md](SOURCES.md)。
+知识目录新增的《奇门遁甲统宗》与《神相全编》扫描本仅链接到来源；前者概述核对过的术语，后者只使用书目与目录题名信息，没有将扫描PDF或馆藏图像打包进项目。《遁甲演义》的奇门例盘及排布规则以来源链接、规则概述和复算数值说明，不复制平台的现代译文、注释或扫描影像。Cheiro手相术语经国会图书馆提供的1898年扫描镜像OCR核对，项目也未分发该书影像或整本文字。这些新增古籍入口与上文已明确声明的《周易》原文数据使用范围不同；具体核验层次见[SOURCES.md](SOURCES.md)和[QIMEN-ENGINE.md](QIMEN-ENGINE.md)。
+
+姓名数秘的方法与公开算例参考[Numerology.com的Expression / Destiny说明](https://www.numerology.com/articles/your-numerology-chart/expression-number/)，字母表及分姓名归数方法参考[Hans Decoz的Expression说明](https://www.worldnumerology.com/numerology-expression/)。项目独立实现全名合计法，展示Nicholas Evan Smith的75 → 12 → 3数值复算；不复制两站的人格描述、付费报告、图片或页面设计。两个来源的归数顺序不同，实际实现及项目自定字符政策见[WESTERN-ENGINE.md](WESTERN-ENGINE.md)。
+
+## 仅用于规则研究的外部代码
+
+以下项目用于奇门排布规则的阅读与交叉核对，不是安装依赖。未复制、翻译或打包其运行代码；此处列出固定版本与原许可，供读者追溯研究依据，不将这些许可写成本项目整体的许可证。
+
+| 参考项目                                                                                                    | 固定提交                                   | 原许可与使用范围                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [deminzhang/qimen-go](https://github.com/deminzhang/qimen-go/tree/4d3f58fa0f401b5b3a337f119138e99e90685dda) | `4d3f58fa0f401b5b3a337f119138e99e90685dda` | [MIT，Copyright 2024 deminzhang](https://github.com/deminzhang/qimen-go/blob/4d3f58fa0f401b5b3a337f119138e99e90685dda/LICENSE)；核对拆补定局、局表、值使飞宫与星门转盘规则。 |
+| [Taogram/taobi](https://github.com/Taogram/taobi/tree/0be843be2190b5525d4591f843062a40dfc8b37b)             | `0be843be2190b5525d4591f843062a40dfc8b37b` | [MPL-2.0](https://github.com/Taogram/taobi/blob/0be843be2190b5525d4591f843062a40dfc8b37b/LICENSE)；核对拆补三元、中宫寄法和星干同转等规则差异。                              |
+
+具体研究文件、所选方法及未采用分支见[QIMEN-ENGINE.md](QIMEN-ENGINE.md)。
+
+## 独立天文验证数据
+
+`src/data/fixtures/jpl-horizons.json`保存2026年12月3日从[NASA/JPL Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)获取的数值、请求信息和原始响应，保留原服务名称、生成时间、返回版本及出处说明。样本覆盖两个UTC时刻的十天体，共20项黄经数值；未将它们标记为本项目生成的数据，也未将Astronomy Engine的MIT许可套用于JPL响应。该文件只由开发测试读取，不进入浏览器生产模块依赖，网页计算不调用JPL服务，生产分发包不包含此测试样本。23项检查的坐标、时标、预设一角分阈值和样本局限见[WESTERN-ENGINE.md](WESTERN-ENGINE.md)。引用与核对不表示NASA或JPL对本项目背书。
 
 ## 软件清单
 

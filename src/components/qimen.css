@@ -1,0 +1,267 @@
+.qm-tool {
+  overflow: hidden;
+}
+.qm-intro {
+  padding: 30px;
+  border-bottom: 1px solid var(--border, #333c32);
+}
+.qm-intro h2 {
+  margin: 15px 0;
+  font-weight: 400;
+}
+.qm-intro p {
+  color: #b6beaf;
+  line-height: 1.9;
+  margin-bottom: 0;
+}
+.qm-examples {
+  margin: 28px;
+  padding: 20px;
+  border: 1px solid #364032;
+  border-radius: 12px;
+  background: #151d16;
+}
+.qm-examples h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.qm-examples p {
+  color: #afb8a7;
+  font-size: 13px;
+  line-height: 1.9;
+  margin: 0 0 16px;
+}
+.qm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.qm-hour {
+  font-size: 0.65em;
+  color: #b4bda9;
+  white-space: nowrap;
+}
+.qm-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.qm-summary > div {
+  border: 1px solid #374331;
+  border-radius: 10px;
+  padding: 15px;
+  background: #182018;
+}
+.qm-summary span {
+  display: block;
+  font-size: 12px;
+  color: #a9b69f;
+  margin-bottom: 10px;
+}
+.qm-summary strong {
+  display: block;
+  color: #e1cd99;
+  font-weight: 400;
+  line-height: 1.7;
+}
+.qm-calendar {
+  background: #141c16;
+  border-left: 2px solid #a18d59;
+  padding: 10px 18px;
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+.qm-calendar p {
+  font-size: 13px;
+  line-height: 1.9;
+}
+.qm-orientation {
+  font-size: 12px;
+  color: #b4bda9;
+  text-align: center;
+}
+.qm-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #44523c;
+  border-left: 1px solid #44523c;
+}
+.qm-palace {
+  min-width: 0;
+  appearance: none;
+  text-align: left;
+  padding: 20px;
+  background: #172018;
+  border: 0;
+  border-right: 1px solid #44523c;
+  border-bottom: 1px solid #44523c;
+  color: #d5decf;
+  cursor: pointer;
+  font: inherit;
+}
+.qm-palace.selected {
+  background: #283224;
+  box-shadow: inset 0 0 0 2px #bca264;
+}
+.qm-palace:hover {
+  background: #222c21;
+}
+.qm-palace:focus-visible {
+  outline: 2px solid #e6ca82;
+  outline-offset: -4px;
+}
+.qm-center {
+  background: #131b14;
+}
+.qm-palace-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  color: #c8b77f;
+}
+.qm-palace-heading small {
+  font-size: 10px;
+  color: #b3bca9;
+}
+.qm-deity {
+  display: block;
+  color: #b6b5ca;
+  font-size: 13px;
+  margin-top: 18px;
+}
+.qm-star {
+  display: block;
+  font-weight: 400;
+  font-size: 22px;
+  color: #e2d3ae;
+  margin: 10px 0;
+}
+.qm-door {
+  font-size: 16px;
+  color: #c1d8b5;
+}
+.qm-stems {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 20px;
+  font-size: 12px;
+  color: #c5c9bc;
+}
+.qm-palace-detail {
+  padding: 18px 22px;
+  margin: 16px 0;
+  background: #19221a;
+  border: 1px solid #394633;
+  border-radius: 10px;
+}
+.qm-palace-detail h3 {
+  font-weight: 400;
+  margin: 0 0 10px;
+}
+.qm-palace-detail p {
+  font-size: 13px;
+  line-height: 1.9;
+  margin: 6px 0;
+}
+.qm-derivation {
+  border-block: 1px solid #35402f;
+  padding: 17px 0;
+  margin: 25px 0;
+}
+.qm-derivation summary {
+  cursor: pointer;
+  color: #d6c38b;
+}
+.qm-derivation ol {
+  padding-left: 24px;
+  font-size: 13px;
+  line-height: 2;
+  color: #c2cbb8;
+}
+.qm-derivation li {
+  padding: 5px 0;
+}
+.qm-sources {
+  padding: 24px 30px;
+}
+.qm-sources h3 {
+  font-size: 16px;
+  font-weight: 400;
+}
+.qm-sources p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: #aebba3;
+}
+.qm-sources ul {
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 2;
+}
+.qm-sources li {
+  padding: 5px 0;
+}
+.qm-error {
+  color: #f2b9a4;
+}
+@media (max-width: 600px) {
+  .qm-intro,
+  .qm-sources {
+    padding: 22px 18px;
+  }
+  .qm-examples {
+    margin: 20px 15px;
+    padding: 15px;
+  }
+  .qm-summary {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .qm-summary > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: baseline;
+    padding: 10px 13px;
+  }
+  .qm-summary span {
+    margin: 0;
+  }
+  .qm-summary strong {
+    font-size: 15px;
+  }
+  .qm-palace {
+    padding: 12px 8px;
+  }
+  .qm-star {
+    font-size: 16px;
+    min-height: 44px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .qm-deity {
+    font-size: 12px;
+  }
+  .qm-door {
+    font-size: 13px;
+  }
+  .qm-stems {
+    display: grid;
+    font-size: 11px;
+    gap: 3px;
+    margin-top: 12px;
+  }
+  .qm-palace-heading {
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .qm-palace-detail {
+    padding: 16px;
+  }
+}

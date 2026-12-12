@@ -11,6 +11,7 @@ const tools = [
   'iching',
   'liuyao',
   'meihua',
+  'qimen',
   'fengshui',
   'date-selection',
   'name',
@@ -53,14 +54,42 @@ try {
     expect(errors).toEqual([]);
     await page.close();
   }
-  for (const width of [1440, 390]) {
+  let resultScreenshots = 0;
+  for (const width of [1440, 390, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
-    for (const tool of ['bazi', 'ziwei', 'foundations']) {
+    for (const tool of width === 320
+      ? ['qimen', 'numerology']
+      : ['bazi', 'ziwei', 'foundations', 'qimen', 'numerology']) {
       await page.goto(`${baseUrl}/#/workshop/${tool}`);
       await expect(page.locator('.tool-panel')).toBeVisible();
-      if (tool !== 'foundations') {
+      if (['bazi', 'ziwei'].includes(tool)) {
         await page.getByRole('button', { name: '生成命盘', exact: true }).click();
         await expect(page.locator('.cn-results')).toBeVisible();
+      }
+      if (tool === 'qimen') {
+        await page.getByRole('button', { name: '复算阴遁原例', exact: true }).click();
+        await expect(page.locator('.qm-result')).toBeVisible();
+        await page.locator('.qm-result').scrollIntoViewIfNeeded();
+        await page.locator('.qm-palace').last().focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.qm-palace').last()).toHaveAttribute('aria-pressed', 'true');
+        await page.screenshot({
+          path: `.local/screenshots/qimen-board-${width}.png`,
+          animations: 'disabled',
+        });
+        resultScreenshots++;
+      }
+      if (tool === 'numerology') {
+        await page.getByLabel('数秘计算方式').selectOption('expression');
+        await page.getByLabel('出生全名', { exact: true }).fill('Nicholas Evan Smith');
+        await page.getByRole('button', { name: '计算与展开', exact: true }).click();
+        await expect(page.locator('.west-number-orbit')).toHaveText('3');
+        await page.locator('.west-number-result').scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: `.local/screenshots/numerology-result-${width}.png`,
+          animations: 'disabled',
+        });
+        resultScreenshots++;
       }
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
@@ -71,6 +100,7 @@ try {
         fullPage: true,
         animations: 'disabled',
       });
+      resultScreenshots++;
     }
     await page.close();
   }
@@ -78,7 +108,7 @@ try {
   expect(response.ok).toBe(true);
   expect(await response.text()).toContain('MIT License');
   await writeFile('.local/layout-report.json', JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ layouts: report.length, resultScreenshots: 6, notice: 'present' }));
+  console.log(JSON.stringify({ layouts: report.length, resultScreenshots, notice: 'present' }));
 } finally {
   await browser.close();
 }

@@ -1,6 +1,22 @@
 # ArcanaVerse 内容来源与适用边界
 
-核对日期：**2026年12月3日**。知识目录位于 `src/data/knowledge.ts`，包含43项：东方传统20项、星象与象征传统12项、基础知识11项；共44条目录来源。`sourceIds` 关联具体来源，`status: reference` 表示文献导读，不能仅因已有介绍就视为实现了该门类算法。`status: calculator` 只表示可跳转至对应工具，也包括卡巴拉、矿物和基础图谱等学习页；具体功能及精度仍须由工具页面说明。工具专用的补充阅读见下文及各引擎文档，不把所有外部链接都重复计为目录来源。
+核对日期：**2026年12月3日**。知识目录位于 `src/data/knowledge.ts`，包含43项：东方传统20项、星象与象征传统12项、基础知识11项；共53条目录来源。`sourceIds` 关联具体来源，`status: reference` 表示文献导读，不能仅因已有介绍就视为实现了该门类算法。`status: calculator` 只表示可跳转至对应工具，也包括卡巴拉、矿物和基础图谱等学习页；具体功能及精度仍须由工具页面说明。工具专用的补充阅读见下文及各引擎文档，不把所有外部链接都重复计为目录来源。
+
+## 1.1新增实际阅读与独立验证
+
+| 目录ID                  | 实际阅读的一手资料                                                                                                                               | 支持范围                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `qimen-yang-example`    | [《遁甲演义》冬至阳遁时奇起例](https://www.shidianguji.com/zh/book/SK1616/chapter/1l9lopi0x6hpf)                                                 | 阳二局丙午：天心离九、开门艮八，三奇落宫；原日期用超接，只作排布金标准。                      |
+| `qimen-yin-example`     | [夏至阴遁时奇起例](https://www.shidianguji.com/zh/book/SK1616/chapter/1l9lopi0x6ucj)                                                             | 阴三局丙申：天英中五寄坤二、景门兑七；同时核对三奇。                                          |
+| `qimen-deities`         | [天乙直符吉凶神说](https://www.shidianguji.com/zh/book/SK1616/chapter/1l9lopi0x5sf7)                                                             | 八神全名与阳顺阴逆；原文螣蛇，界面作腾蛇。只取排盘规则。                                      |
+| `qimen-go`              | [qimen-go 排盘源码](https://github.com/deminzhang/qimen-go/blob/4d3f58fa0f401b5b3a337f119138e99e90685dda/xuan/qimen.go)                          | 当前节气拆补、符头、值符值使、时家转盘；MIT，固定提交。                                       |
+| `qimen-ju-table`        | [qimen-go 局表与符头](https://github.com/deminzhang/qimen-go/blob/4d3f58fa0f401b5b3a337f119138e99e90685dda/xuan/qimen_defs.go)                   | 完整24节气上中下元表；与古籍排布层分别溯源。                                                  |
+| `taobi-qimen`           | [Taogram/taobi 源码](https://github.com/Taogram/taobi/blob/0be843be2190b5525d4591f843062a40dfc8b37b/src/pojo/taobi/TheArtOfBecomingInvisible.js) | 拆补三元、中宫寄法与天禽携干交叉核对；MPL-2.0。未复制或翻译实现。                             |
+| `numerology-expression` | [Numerology.com Expression Number](https://www.numerology.com/articles/your-numerology-chart/expression-number/)                                 | A–Z循环1–9，全名合计再归数，11/22/33停止；公开示例75→12→3。支持当代方法定义，不支持预测效验。 |
+| `numerology-decoz`      | [Hans Decoz 姓名分段方法](https://www.worldnumerology.com/numerology-expression/)                                                                | 同样字母表但先分别归数姓名各部分，保留方法差异；本版未实现此法。                              |
+| `jpl-horizons`          | [NASA/JPL Horizons官方手册](https://ssd.jpl.nasa.gov/horizons/manual.html)与[API文档](https://ssd-api.jpl.nasa.gov/doc/horizons.html)            | 实际从官方API取两时刻×十天体；完整原响应、查询参数、坐标及时标随测试夹具保留。                |
+
+新增资料均直接读取了正文或官方源码；识典页面只概述传统规则和少量数值实例，没有打包现代译注。网页搜索工具本轮未返回可用内容，改用直接HTTP请求取得上述资料；不将空检索结果列作证据。奇门细节、许可和全局表见[QIMEN-ENGINE.md](QIMEN-ENGINE.md)，姓名方法与星历坐标对照见[WESTERN-ENGINE.md](WESTERN-ENGINE.md)。这批新增核验提高了具体计算的可复核性，不改变下表其他条目原有的阅读层次。
 
 ## 如何理解“有来源”
 
@@ -74,7 +90,7 @@
 ## 已知资料缺口与实现界限
 
 1. **玄空、三合、八宅：**已实现沈氏下卦与替卦的运/山/向三盘、24山、命卦和八方游年关系；采用上表具体章节与实例，不宣称校勘全部影印版本。三合、水法、实地形势及各派兼向规则仍属于导读范围。见[DIVINATION-ENGINE.md](DIVINATION-ENGINE.md)。
-2. **奇门、大六壬、太乙、梅花、六爻：**前三者仅文献导读；梅花已有报数法及农历年月日时法，六爻已有八宫、纳甲、六亲、六神、世应与旬空结构。工具不自动选用神、判旺衰或给事件结论，所选规则见[DIVINATION-ENGINE.md](DIVINATION-ENGINE.md)。
+2. **奇门、大六壬、太乙、梅花、六爻：**奇门1.1新增拆补与手动时家转盘，原典排布层和现代定局层分别溯源，见[QIMEN-ENGINE.md](QIMEN-ENGINE.md)；大六壬、太乙仍为文献导读。梅花已有报数法及农历年月日时法，六爻已有八宫、纳甲、六亲、六神、世应与旬空结构。工具不自动选用神、判旺衰或给事件结论，见[DIVINATION-ENGINE.md](DIVINATION-ENGINE.md)。
 3. **姓名：**《左传》支持命名文化；五格公式另以熊崎1939年原著影像核对。该书影像78—79（印刷页137—139）可核对天、人、地三格关系；影像75说明取末位的数字关系。完整五行配数另见1931年《熊崎式姓名学大奥義・人之巻》影像40—41（印刷页71—72），末位0对应其数10。不能将五行配数误称为五格公式页116—121的直接内容。工具接受使用者核实的笔画数，不猜测汉字笔画、不使用81数吉凶分表。
 4. **面相、手相：**面相五官、十二宫的证据限《神相全编》目录题名；手相掌型、掌纹、掌丘则经Cheiro原书OCR核对，二者核验层次不同。只作历史与批评性阅读，没有上传人脸、手掌并推断个人特征或命运的设计。
 5. **数秘与占星骰子：**区分一手现代实践说明与古典渊源。现代玩法应在工具中写明算法或随机方法，不创造未经查证的古代传承。
@@ -93,6 +109,6 @@
 
 - 使用网页搜索及原始页面阅读核对以上来源名称、内容范围和机构身份；逐项发起链接检查。部分机构对自动请求有限制：美国国会图书馆、Sefaria和Smithsonian返回403，Project Gutenberg间歇返回503；已通过网页搜索结果核实对应书目或馆藏存在。Astrodienst的Chart types入口有防机器人中间页；相应官方页面内容可由搜索索引核对。这些情况不应误写成“所有页面都可无障碍自动抓取”。
 - 其余批量检查中的页面返回200；已检查标题，避免把不存在的维基条目或无关重定向视为来源。香港天文台“今夕是何年？”另以网页检索核对。
-- 以Node直接导入当前TypeScript数据复核：43个条目、43个目录来源，分类数量20/12/11；来源ID无重复，所有`sourceIds`存在。最后补入《奇门遁甲统宗》的前言、源流及目录与《神相全编》扫描本目录；核验范围分别标出，均不声称逐页校勘全书。
-- 知识目录当前关联22个工具标识：`bazi`、`ziwei`、`iching`、`liuyao`、`meihua`、`name`、`calendar`、`foundations`、`fengshui`、`date-selection`、`astrology`、`natal`、`transit`、`synastry`、`composite`、`vedic`、`tarot`、`numerology`、`dice`、`runes`、`kabbalah`、`crystals`。基础条目进入基础图谱，二十四节气与干支历/农历仍进入历法工具。工具总入口数与知识条目关联数不是同一概念。
+- 1.0目录最终为43条知识、44条来源；1.1增加上表9条，现为53条。分类数量仍为20/12/11。来源ID唯一且全部条目引用可解析，由本地测试检查。
+- 知识目录当前关联23个工具标识：`bazi`、`ziwei`、`iching`、`liuyao`、`meihua`、`qimen`、`name`、`calendar`、`foundations`、`fengshui`、`date-selection`、`astrology`、`natal`、`transit`、`synastry`、`composite`、`vedic`、`tarot`、`numerology`、`dice`、`runes`、`kabbalah`、`crystals`。工具入口共24个，另有独立时间工具；知识关联数与工具总数分别记录。
 - 本文件中的核对日期指本次内容工作，不表示未来链接或第三方页面永久不变。

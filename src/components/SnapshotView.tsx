@@ -1,4 +1,33 @@
 const labels: Record<string, string> = {
+  dun: '阴阳遁',
+  ju: '局数',
+  juMode: '定局方式',
+  dayBoundary: '干支换日规则',
+  hourGanzhi: '时干支',
+  xun: '时旬与遁干',
+  head: '旬首',
+  hiddenStem: '遁藏天干',
+  offset: '旬内序差',
+  chiefStar: '值符星',
+  chiefDoor: '值使门',
+  rawPalace: '寄宫前位置',
+  earthStem: '地盘干',
+  heavenStems: '天盘干与寄干',
+  door: '门',
+  deity: '神',
+  effectiveDayGanzhi: '定元日干支',
+  solarTerm: '节气区间',
+  at: '交节时刻',
+  nextName: '下一节气',
+  nextAt: '下次交节',
+  juDerivation: '定局推导',
+  fuTou: '符头',
+  yuan: '三元',
+  yuanIndex: '三元索引',
+  table: '上中下元局数',
+  automaticDun: '日期对应阴阳遁',
+  automaticJu: '日期对应局数',
+  example: '原典复算说明',
   texts: '原典文本快照',
   source: '原文来源',
   revision: '原文修订号',
@@ -28,7 +57,16 @@ const labels: Record<string, string> = {
   targetBranch: '飞入地支',
   isSelf: '是否自化',
   mutagenTable: '十干四化表',
-  algorithm: '安星算法',
+  algorithm: '计算算法',
+  inputName: '输入的出生全名',
+  normalizedName: '大写姓名',
+  letters: '逐字母赋值',
+  letter: '字母',
+  ignoredSeparators: '不计值的分隔符',
+  character: '字符',
+  total: '归数前合计',
+  inputPolicy: '输入字符规则',
+  rulesVersion: '规则版本',
   ziweiDayDivide: '子时换日',
   yearDivide: '年界规则',
   fixLeap: '闰月分半',
@@ -101,12 +139,12 @@ const labels: Record<string, string> = {
   dateTime: '时刻',
   festivals: '节日',
   convention: '计算约定',
-  palaces: '十二宫',
+  palaces: '宫位列表',
   majorStars: '主星',
   minorStars: '辅星',
   otherStars: '杂曜',
   bodyPalace: '身宫所在',
-  originalPalace: '来因宫',
+  originalPalace: '原始宫位／来因宫',
   brightness: '亮度',
   mutagen: '四化',
   type: '类别',
@@ -210,7 +248,7 @@ const labels: Record<string, string> = {
   url: '参考资料',
   hue: '示意色',
   compass: '罗盘方位',
-  stars: '星盘',
+  stars: '星曜',
   gua: '命卦',
   period: '运数',
   sittingMountain: '坐山',
@@ -276,6 +314,16 @@ const labels: Record<string, string> = {
   id: '标识',
 };
 const values: Record<string, string> = {
+  expression: '姓名命运数字',
+  'life-path': '生日生命灵数',
+  'pythagorean-full-name-total': '全名字母先合计再归数',
+  qimen: '奇门遁甲',
+  chaibu: '拆补法',
+  manual: '手动指定',
+  midnight: '子正 00:00 换日',
+  'zi-hour': '子初 23:00 换日',
+  yang: '阳遁',
+  yin: '阴遁',
   male: '男',
   female: '女',
   bazi: '八字',
@@ -292,6 +340,23 @@ const values: Record<string, string> = {
   basic: '下卦',
   replacement: '替卦',
 };
+// User-authored names, questions and notes must never be treated as rule enums.
+const translatedFields = new Set([
+  'kind',
+  'tool',
+  'mode',
+  'algorithm',
+  'dun',
+  'automaticDun',
+  'juMode',
+  'dayBoundary',
+  'gender',
+  'analysisMode',
+  'calendarType',
+  'system',
+  'arrangement',
+  'method',
+]);
 function shortName(value: unknown, i: number) {
   if (value && typeof value === 'object') {
     const o = value as Record<string, unknown>;
@@ -300,7 +365,7 @@ function shortName(value: unknown, i: number) {
   }
   return `第 ${i + 1} 项`;
 }
-export function SnapshotView({ data, depth = 0 }: { data: unknown; depth?: number }) {
+export function SnapshotView({ data, depth = 0, field }: { data: unknown; depth?: number; field?: string }) {
   if (data === null || data === undefined) return <span className="snapshot-muted">未采用</span>;
   if (typeof data === 'boolean') return <span>{data ? '是' : '否'}</span>;
   if (typeof data === 'number') return <span>{Number.isInteger(data) ? data : Number(data.toFixed(6))}</span>;
@@ -311,7 +376,11 @@ export function SnapshotView({ data, depth = 0 }: { data: unknown; depth?: numbe
           打开来源 ↗
         </a>
       );
-    return <span className="snapshot-string">{values[data] || data}</span>;
+    return (
+      <span className="snapshot-string">
+        {field && translatedFields.has(field) && Object.hasOwn(values, data) ? values[data] : data}
+      </span>
+    );
   }
   if (depth > 7) return <span className="snapshot-muted">更详细的数据已保存在导出文件中。</span>;
   if (Array.isArray(data)) {
@@ -321,7 +390,7 @@ export function SnapshotView({ data, depth = 0 }: { data: unknown; depth?: numbe
         <div className="snapshot-chips">
           {data.map((v, i) => (
             <span key={i}>
-              <SnapshotView data={v} depth={depth + 1} />
+              <SnapshotView data={v} depth={depth + 1} field={field} />
             </span>
           ))}
         </div>
@@ -344,15 +413,23 @@ export function SnapshotView({ data, depth = 0 }: { data: unknown; depth?: numbe
           .filter(([k]) => !['id', 'fromId', 'toId', 'hue'].includes(k))
           .map(([key, value]) => (
             <div key={key} className="snapshot-field">
-              <dt>{labels[key] || key}</dt>
+              <dt>
+                {key === 'originalPalace'
+                  ? typeof value === 'boolean'
+                    ? '来因宫'
+                    : '原始落宫'
+                  : key === 'index' && ('letter' in data || 'character' in data)
+                    ? '原输入位置（从0计）'
+                    : labels[key] || key}
+              </dt>
               <dd>
                 {value && typeof value === 'object' && depth > 0 ? (
                   <details className="snapshot-section" open={depth < 2}>
                     <summary>{Array.isArray(value) ? `${value.length} 项内容` : '展开查看'}</summary>
-                    <SnapshotView data={value} depth={depth + 1} />
+                    <SnapshotView data={value} depth={depth + 1} field={key} />
                   </details>
                 ) : (
-                  <SnapshotView data={value} depth={depth + 1} />
+                  <SnapshotView data={value} depth={depth + 1} field={key} />
                 )}
               </dd>
             </div>

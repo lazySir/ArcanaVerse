@@ -54,6 +54,7 @@ test('all tool routes load without page errors or horizontal overflow', async ({
     'iching',
     'liuyao',
     'meihua',
+    'qimen',
     'fengshui',
     'date-selection',
     'name',

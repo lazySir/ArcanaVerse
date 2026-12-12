@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 for (const scenario of [
   { tool: 'bazi', calculate: '生成命盘', save: '保存此盘', saved: '已存入记录' },
   { tool: 'numerology', calculate: '计算与展开', save: '收藏这次探索', saved: '已收藏' },
+  { tool: 'qimen', calculate: '排出奇门局', save: '保存奇门记录', saved: '已保存奇门记录' },
 ]) {
   test(`${scenario.tool} keeps an unsaved state and exports a fallback when storage is full`, async ({
     page,

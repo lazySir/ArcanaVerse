@@ -10,6 +10,7 @@ export type ToolId =
   | 'fengshui'
   | 'date-selection'
   | 'name'
+  | 'qimen'
   | 'astrology'
   | 'natal'
   | 'transit'
@@ -115,10 +116,10 @@ export const toolDefinitions: ToolDefinition[] = [
     id: 'numerology',
     title: '生命数秘',
     english: 'NUMEROLOGY',
-    description: '逐步展开生日归数的过程，认识现代数字象征体系。',
+    description: '逐步计算生日与A–Z出生姓名，核对数字赋值、主数与方法出处。',
     category: 'western',
     symbol: 'numbers',
-    tags: ['生命灵数', '归数规则'],
+    tags: ['生命灵数', '姓名命运数'],
     entry: 'numerology',
     family: 'western',
   },
@@ -275,6 +276,17 @@ export const toolDefinitions: ToolDefinition[] = [
     tags: ['时区与夏令时', '真太阳时'],
     entry: 'solar-terms',
     family: 'chinese',
+  },
+  {
+    id: 'qimen',
+    title: '奇门遁甲',
+    english: 'QIMEN DUNJIA',
+    description: '从节气与符头定局，逐层展开九宫、星门神与天地盘干。',
+    category: 'chinese',
+    symbol: 'compass',
+    tags: ['时家转盘', '拆补与原典复算'],
+    entry: 'qimen',
+    family: 'divination',
   },
   {
     id: 'foundations',
