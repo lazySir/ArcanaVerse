@@ -15,6 +15,7 @@ import './divination.css';
 import FengshuiTools from './FengshuiTools';
 import { ZHOUYI } from '../data/zhouyi';
 import { FENGSHUI_SOURCES } from '../engine/fengshui';
+import ResultReading, { withResultReading } from './ResultReading';
 
 type Props = { tool: string; onSave: (title: string, data: unknown) => boolean };
 const today = () => {
@@ -342,6 +343,7 @@ function HexTool({ tool, onSave }: Props) {
               保存记录
             </button>
           </div>
+          {!dirty && <ResultReading toolId={tool} data={result} />}
           <HexSummary result={result} />
           <ZhouyiText result={result} />
           {liuyao && (
@@ -424,7 +426,7 @@ function HexTool({ tool, onSave }: Props) {
     </section>
   );
 }
-function MeihuaTool({ onSave }: Props) {
+function MeihuaTool({ tool, onSave }: Props) {
   const [upper, setUpper] = useState('8'),
     [lower, setLower] = useState('1'),
     [moving, setMoving] = useState('');
@@ -568,6 +570,7 @@ function MeihuaTool({ onSave }: Props) {
               保存记录
             </button>
           </div>
+          {!dirty && <ResultReading toolId={tool} data={result} />}
           <HexSummary result={result} />
           <ZhouyiText result={result} />
           <div className="result-grid">
@@ -708,6 +711,7 @@ function DateTool({ onSave }: Props) {
           <p className="notice">
             建除按节气月建与日支循环，月建同支为“建”。宜忌来自历法库的传统历书表，不是事件成功率；不替代天气、行程与现实条件。
           </p>
+          {!dirty && <ResultReading toolId="date-selection" data={{ rows }} />}
           <div className="dv-table-wrap">
             <table className="data-table dv-date-table">
               <caption>
@@ -849,6 +853,7 @@ function NameTool({ onSave }: Props) {
               保存记录
             </button>
           </div>
+          {!dirty && <ResultReading toolId="name" data={result} />}
           <div className="dv-name-grids">
             {(Object.keys(gridNames) as (keyof typeof gridNames)[]).map((k) => (
               <div className="stat-box" key={k}>
@@ -909,7 +914,7 @@ function NameTool({ onSave }: Props) {
 
 export default function DivinationTools(props: Props) {
   const save: Props['onSave'] = (title, data) =>
-    props.onSave(title, withDivinationProvenance(props.tool, data));
+    props.onSave(title, withResultReading(props.tool, withDivinationProvenance(props.tool, data)));
   const toolProps = { ...props, onSave: save };
   if (props.tool === 'meihua') return <MeihuaTool {...toolProps} />;
   if (props.tool === 'fengshui') return <FengshuiTools onSave={save} />;

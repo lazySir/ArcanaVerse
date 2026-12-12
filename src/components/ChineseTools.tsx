@@ -23,6 +23,7 @@ import { normalizeChartTime } from '../engine/time';
 import type { ChartTimeContext } from '../engine/time';
 import { DEFAULT_TIME_SETTINGS, TimeSettingsFields } from './TimeTools';
 import './chinese.css';
+import ResultReading, { withResultReading } from './ResultReading';
 
 type Result = (CalendarResult | BaziResult | ZiweiResult) & { timeContext?: ChartTimeContext };
 type Props = { tool: string; onSave: (title: string, data: unknown) => boolean };
@@ -36,7 +37,13 @@ const today = () =>
   }).format(new Date());
 
 export default function ChineseTools(props: Props) {
-  return <ChineseWorkspace key={props.tool} {...props} />;
+  return (
+    <ChineseWorkspace
+      key={props.tool}
+      {...props}
+      onSave={(title, data) => props.onSave(title, withResultReading(props.tool, data))}
+    />
+  );
 }
 
 function ChineseWorkspace({ tool, onSave }: Props) {
@@ -484,6 +491,7 @@ function ChineseWorkspace({ tool, onSave }: Props) {
               {saved ? '已存入记录' : '保存此盘'}
             </button>
           </div>
+          <ResultReading toolId={mode} data={result} />
           {result.timeContext && (
             <div className="notice cn-normalized-time">
               <b>已校正时间</b>

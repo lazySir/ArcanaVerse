@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { arrangeQimen, calculateQimen, QIMEN_SOURCES } from '../engine/qimen';
 import type { QimenBoard, QimenInput, QimenResult } from '../engine/qimen';
 import './qimen.css';
+import ResultReading, { withResultReading } from './ResultReading';
 
 type Result = (QimenBoard | QimenResult) & { example?: string };
 const DISPLAY_ORDER = [4, 9, 2, 3, 5, 7, 8, 1, 6];
@@ -156,6 +157,7 @@ export default function QimenTools({ onSave }: { onSave: (title: string, data: u
 
       {result && (
         <div className="result-panel qm-result" aria-live="polite">
+          <ResultReading toolId="qimen" data={result} />
           <div className="result-heading">
             <div>
               <span className="eyebrow">{result.example ? '原典排布复核' : '时家转盘 · 结构排盘'}</span>
@@ -172,7 +174,7 @@ export default function QimenTools({ onSave }: { onSave: (title: string, data: u
               onClick={() => {
                 const ok = onSave(
                   `奇门 · ${result.dun === 'yang' ? '阳遁' : '阴遁'}${result.ju}局 · ${result.hourGanzhi}`,
-                  result,
+                  withResultReading('qimen', result),
                 );
                 if (ok) setSaved(true);
               }}

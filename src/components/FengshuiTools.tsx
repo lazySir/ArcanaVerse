@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { DIVINATION_VERSION, mingGua, LUO_SHU, DIVINATION_SOURCES } from '../engine/divination';
 import { eightMansions, flyStars, FENGSHUI_SOURCES } from '../engine/fengshui';
+import ResultReading from './ResultReading';
 
 type Props = { onSave: (title: string, data: unknown) => void };
 function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -164,6 +165,7 @@ export default function FengshuiTools({ onSave }: Props) {
       </form>
       {result && (
         <div className="result-panel" aria-live="polite">
+          {!dirty && <ResultReading toolId="fengshui" data={result} />}
           {dirty && (
             <p className="notice" role="status">
               输入已更改，下方是上一次排盘。请重新计算后保存。

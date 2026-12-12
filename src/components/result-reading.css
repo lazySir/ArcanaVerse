@@ -1,0 +1,238 @@
+.result-reading {
+  margin: 0 0 28px;
+  border: 1px solid #cfb57d47;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #222a21, #171f1b 60%);
+  overflow: hidden;
+  text-align: left;
+  min-width: 0;
+  color: var(--text);
+  scroll-margin-block: 24px 100px;
+}
+.west-number-result > .result-reading {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.result-reading-error {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.rr-heading {
+  padding: 24px 26px 20px;
+}
+.rr-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--gold-bright);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.rr-heading h3 {
+  margin: 12px 0;
+  color: var(--gold-bright);
+  font: 500 clamp(22px, 2.1vw, 28px)/1.5 var(--serif);
+}
+.result-reading .rr-summary {
+  max-width: 76ch;
+  font-size: 16px;
+  color: var(--text);
+  line-height: 1.9;
+}
+.rr-question {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-left: 2px solid var(--gold);
+  background: #0d151078;
+  color: #d2d9cc;
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.rr-question strong {
+  color: var(--gold-bright);
+  font-weight: 500;
+}
+.rr-question small {
+  color: #aebcac;
+  font-size: 12px;
+}
+.rr-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 12px;
+  padding: 0 26px 22px;
+}
+.rr-insight {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  background: #0d151078;
+}
+.rr-insight h4 {
+  margin: 0 0 10px;
+  color: var(--gold-bright);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.rr-insight > p {
+  font-size: 14px;
+  line-height: 1.85;
+  color: #d2d9cc;
+}
+.rr-evidence {
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  color: #aebcac;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.rr-evidence > span {
+  color: var(--gold);
+}
+.rr-evidence ul {
+  margin: 5px 0 0;
+  padding-inline-start: 16px;
+}
+.rr-evidence li {
+  margin-block: 3px;
+  overflow-wrap: anywhere;
+}
+.rr-next {
+  padding: 20px 26px;
+  background: #cfb57d09;
+  border-top: 1px solid var(--line);
+}
+.rr-next h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--gold-bright);
+}
+.rr-next ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 9px;
+}
+.rr-next li {
+  display: flex;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.85;
+}
+.rr-next li > svg {
+  margin-top: 6px;
+  color: var(--green);
+}
+.rr-next small {
+  display: block;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #a9b5a7;
+  line-height: 1.8;
+}
+.rr-sources {
+  padding: 0 26px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.rr-sources summary {
+  min-height: 52px;
+  padding-block: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--gold);
+  cursor: pointer;
+}
+.rr-sources summary::after {
+  content: '＋';
+  margin-left: auto;
+}
+.rr-sources[open] summary::after {
+  content: '−';
+}
+.rr-sources > p {
+  margin: 0 0 15px;
+}
+.rr-source-list {
+  display: grid;
+  gap: 8px;
+}
+.rr-source-list > a {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.rr-source-list > a:hover {
+  border-color: #cfb57d65;
+}
+.rr-source-list a > span {
+  color: var(--gold-bright);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.65;
+}
+.rr-source-list small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.rr-version {
+  display: block;
+  margin-block: 16px 20px;
+  font-size: 11px;
+  line-height: 1.8;
+}
+@media (max-width: 600px) {
+  .rr-heading {
+    padding: 20px 18px;
+  }
+  .rr-heading h3 {
+    font-size: 23px;
+  }
+  .rr-insights {
+    padding: 0 14px 18px;
+    gap: 10px;
+  }
+  .rr-insight {
+    padding: 16px;
+  }
+  .rr-insight > p,
+  .rr-next li {
+    font-size: 15px;
+  }
+  .rr-evidence {
+    font-size: 13px;
+  }
+  .rr-next {
+    padding: 19px 18px;
+  }
+  .rr-sources {
+    padding: 0 18px;
+  }
+  .rr-source-list small,
+  .rr-sources > p {
+    font-size: 13px;
+  }
+}

@@ -4,6 +4,7 @@ import { ArrowRight, BookmarkPlus, Check, Clock3 } from 'lucide-react';
 import { calculateTime, precessJ2000, TIME_SOURCES } from '../engine/time';
 import type { TimeResult, TimeSettings } from '../engine/time';
 import './chinese.css';
+import ResultReading, { withResultReading } from './ResultReading';
 
 export const DEFAULT_TIME_SETTINGS: TimeSettings = {
   enabled: false,
@@ -224,6 +225,7 @@ export default function TimeTools({
       </form>
       {result ? (
         <div className="cn-results" aria-live="polite">
+          <ResultReading toolId="time" data={result} />
           <div className="cn-result-title">
             <div>
               <span className="eyebrow">ONE INSTANT, MANY CLOCKS</span>
@@ -237,7 +239,7 @@ export default function TimeTools({
             <button
               className="button secondary"
               onClick={() => {
-                if (onSave(`时间换算 · ${date} ${time}`, result)) setSaved(true);
+                if (onSave(`时间换算 · ${date} ${time}`, withResultReading('time', result))) setSaved(true);
               }}
             >
               {saved ? <Check size={16} /> : <BookmarkPlus size={16} />}

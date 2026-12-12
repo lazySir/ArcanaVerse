@@ -20,6 +20,7 @@ import {
   Search,
   Settings2,
   ShieldCheck,
+  Sun,
   Trash2,
   X,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import { Astrolabe, Symbol } from './components/Symbol';
 import { SnapshotView } from './components/SnapshotView';
 import ToolFinder from './components/ToolFinder';
 import { ToolGuide } from './components/ToolGuide';
+import './components/today.css';
 import {
   BOOKMARK_KEY,
   createRecord,
@@ -47,9 +49,12 @@ const TimeTools = lazy(() => import('./components/TimeTools'));
 const QimenTools = lazy(() => import('./components/QimenTools'));
 const FoundationsTools = lazy(() => import('./components/FoundationsTools'));
 const DecisionNotebook = lazy(() => import('./components/DecisionNotebook'));
+const TodayPage = lazy(() => import('./components/TodayPage'));
+const ResultReading = lazy(() => import('./components/ResultReading'));
 
-type Page = 'explore' | 'workshop' | 'decisions' | 'library' | 'records' | 'sources';
+type Page = 'today' | 'explore' | 'workshop' | 'decisions' | 'library' | 'records' | 'sources';
 const navItems = [
+  { id: 'today', label: '今日解读', sub: 'Today', icon: Sun },
   { id: 'explore', label: '探索万象', sub: 'Explore', icon: Compass },
   { id: 'workshop', label: '工具工坊', sub: 'Workspace', icon: Layers3 },
   { id: 'decisions', label: '决策手记', sub: 'Decisions', icon: NotebookPen },
@@ -328,7 +333,7 @@ export default function App() {
           <a href="#/sources" className="sidebar-foot">
             <span>ARCANAVERSE</span>
             <span>
-              v1.2 <ArrowUpRight size={11} />
+              v1.3 <ArrowUpRight size={11} />
             </span>
           </a>
         </div>
@@ -373,6 +378,18 @@ export default function App() {
         <main id="main-content" tabIndex={-1}>
           {activePage === 'explore' ? (
             <Explore />
+          ) : activePage === 'today' ? (
+            <ToolBoundary>
+              <Suspense
+                fallback={
+                  <p className="loading-state" role="status">
+                    正在准备今日解读…
+                  </p>
+                }
+              >
+                <TodayPage />
+              </Suspense>
+            </ToolBoundary>
           ) : activePage === 'decisions' ? (
             <ToolBoundary>
               <Suspense
@@ -422,17 +439,19 @@ export default function App() {
         </footer>
       </div>
       <nav className="bottom-nav" aria-label="手机导航" inert={mobile && menu}>
-        {navItems.slice(0, 5).map(({ id, label, icon: Icon }) => (
-          <a
-            key={id}
-            href={`#/${id}`}
-            className={activePage === id ? 'active' : ''}
-            aria-current={activePage === id ? 'page' : undefined}
-          >
-            <Icon size={21} strokeWidth={1.5} />
-            <span>{label}</span>
-          </a>
-        ))}
+        {navItems
+          .filter((item) => ['today', 'workshop', 'decisions', 'library', 'records'].includes(item.id))
+          .map(({ id, label, icon: Icon }) => (
+            <a
+              key={id}
+              href={`#/${id}`}
+              className={activePage === id ? 'active' : ''}
+              aria-current={activePage === id ? 'page' : undefined}
+            >
+              <Icon size={21} strokeWidth={1.5} />
+              <span>{label}</span>
+            </a>
+          ))}
       </nav>
       {toast && (
         <div className="toast" role="status">
@@ -482,8 +501,8 @@ function Explore() {
             在东方命理与西方象征之间，认识时间、自然与自己。
           </p>
           <div className="hero-actions">
-            <a className="button primary" href="#/workshop">
-              找到适合的工具 <ArrowRight size={17} />
+            <a className="button primary" href="#/today">
+              看看我的今日主题 <ArrowRight size={17} />
             </a>
             <a className="text-link" href="#/decisions">
               整理一个现实决策 <ArrowUpRight size={15} />
@@ -508,6 +527,16 @@ function Explore() {
           <span className="orbit-label label-one">天 人 · 时 序</span>
           <span className="orbit-label label-two">知 其 所 以 然</span>
         </div>
+      </section>
+      <section className="home-today-entry" aria-label="每日使用入口">
+        <div>
+          <span className="eyebrow">YOUR DAY, IN PERSPECTIVE</span>
+          <h2>看懂今天，再决定怎么过。</h2>
+          <p>一份流日解读、一张今日牌，带走一个具体行动，晚上回来看看实际怎样。</p>
+        </div>
+        <a className="button" href="#/today">
+          打开今日解读 <Sun size={16} />
+        </a>
       </section>
       <ToolFinder compact />
       <section className="explore-section" aria-labelledby="systems-heading">
@@ -1133,6 +1162,17 @@ function RecordsPage({
                 {expanded === record.id && (
                   <div className="record-detail" id={`record-detail-${record.id}`}>
                     <p>以下为保存时的完整结果与规则快照，可导出 JSON 留存。</p>
+                    {record.data && typeof record.data === 'object' && 'reading' in record.data ? (
+                      <Suspense fallback={<p>正在读取保存的解读…</p>}>
+                        <ResultReading
+                          toolId={record.tool}
+                          data={record.data}
+                          savedReading={record.data.reading ?? null}
+                        />
+                      </Suspense>
+                    ) : (
+                      <p>这条旧记录未保存通俗解读；下方保留当时的原始结果。</p>
+                    )}
                     <SnapshotView data={record.data} />
                   </div>
                 )}

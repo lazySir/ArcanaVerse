@@ -28,6 +28,7 @@ import {
   NAME_NUMBER_TABLE,
 } from '../engine/numerology';
 import './western.css';
+import ResultReading, { withResultReading } from './ResultReading';
 
 type Props = { tool: string; onSave: (title: string, data: unknown) => boolean };
 type Save = Props['onSave'];
@@ -635,6 +636,7 @@ function AstrologyTool({ tool, onSave }: Props) {
             </div>
             <SaveButton title={`${result.title} · ${result.inputs.date}`} data={result} onSave={onSave} />
           </div>
+          <ResultReading toolId={tool} data={result} />
           <p className="muted west-small">
             {result.display.frame}。第一时刻UTC：{result.a.utc.replace('T', ' ').replace('.000Z', '')}
             {result.b && <>；第二时刻UTC：{result.b.utc.replace('T', ' ').replace('.000Z', '')}</>}。
@@ -827,6 +829,7 @@ function TarotTool({ onSave }: { onSave: Save }) {
         </div>
         <ErrorNotice error={error} />
       </form>
+      {result && <ResultReading toolId="tarot" data={result} />}
       <div
         className={`west-card-spread ${result?.cards.length === 1 || (!result && count === 1) ? 'single' : ''}`}
         aria-live="polite"
@@ -1005,6 +1008,7 @@ function NumerologyTool({ onSave }: { onSave: Save }) {
       )}
       {result && (
         <div className="result-panel west-number-result" aria-live="polite">
+          <ResultReading toolId="numerology" data={result} />
           <div className="west-number-orbit">
             <span>{result.value}</span>
           </div>
@@ -1129,6 +1133,7 @@ function DiceTool({ onSave }: { onSave: Save }) {
       </div>
       {result && (
         <div className="result-panel">
+          <ResultReading toolId="dice" data={result} />
           <h3>{result.theme}</h3>
           <p>
             在“{result.theme}”这一主题中，你看见了什么？把 {result.planet} 与 {result.sign}{' '}
@@ -1182,6 +1187,7 @@ function RunesTool({ onSave }: { onSave: Save }) {
         </div>
         <ErrorNotice error={error} />
       </form>
+      {result && <ResultReading toolId="runes" data={result} />}
       <div className="west-rune-grid" aria-live="polite">
         {result ? (
           result.runes.map((r, i) => (
@@ -1255,6 +1261,7 @@ function KabbalahTool({ onSave }: { onSave: Save }) {
           <h3>{item.chinese}</h3>
           <span className="tag">学习联想 · {item.keyword}</span>
           <p>{item.prompt}</p>
+          <ResultReading toolId="kabbalah" data={{ concept: item, reflection }} />
           <label className="field">
             我的阅读笔记
             <textarea
@@ -1330,6 +1337,7 @@ function CrystalsTool({ onSave }: { onSave: Save }) {
           </div>
           <p>{item.note}</p>
           <p className="muted">{item.question}</p>
+          <ResultReading toolId="crystals" data={{ mineral: item, note }} />
           <label className="field">
             我的观察
             <textarea
@@ -1351,7 +1359,12 @@ function CrystalsTool({ onSave }: { onSave: Save }) {
   );
 }
 
-export default function WesternTools({ tool, onSave }: Props) {
+export default function WesternTools({ tool, onSave: rawSave }: Props) {
+  const onSave: Save = (title, data) =>
+    rawSave(
+      title,
+      withResultReading(tool === 'astro-dice' ? 'dice' : tool === 'transits' ? 'transit' : tool, data),
+    );
   if (tool === 'tarot') return <TarotTool onSave={onSave} />;
   if (tool === 'numerology') return <NumerologyTool onSave={onSave} />;
   if (tool === 'dice' || tool === 'astro-dice') return <DiceTool onSave={onSave} />;

@@ -37,6 +37,7 @@ try {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     for (const route of [
+      'today',
       'explore',
       'library',
       'sources',
@@ -45,8 +46,11 @@ try {
       'decisions',
       ...tools.map((tool) => `workshop/${tool}`),
     ]) {
+      console.log(`layout ${width}px: ${route}`);
       await page.goto(`${baseUrl}/#/${route}`);
-      await expect(page.locator(route.startsWith('workshop/') ? '.tool-panel' : 'main h1')).toBeVisible();
+      await expect(page.locator(route.startsWith('workshop/') ? '.tool-panel' : 'main h1')).toBeVisible({
+        timeout: 15000,
+      });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         `${width}px ${route}`,

@@ -119,6 +119,8 @@
 
 ## 链接与数据核验记录
 
+1.3补充核对（2026-12-12）：规则化解释使用逐卦`zhouyi.ts`来源与修订号、《三命通会》术语、[lunar十神映射](https://6tail.cn/calendar/lunar.shishen.html)、iztro作者的[十二宫](https://docs.iztro.com/learn/palace)、[四化](https://docs.iztro.com/learn/mutagen)、[十四主星](https://docs.iztro.com/learn/major-star)，以及Waite Part III和Tetrabiblos相位章节。lunar与iztro上述正文均在本轮实际读取；产品用法与原典核对细目见[MARKET-RESEARCH-1.3.md](MARKET-RESEARCH-1.3.md)。新增解释内逐项携带来源、命中字段及版本；现代行动提示为项目原创，并不由文献引用证明个人预测有效。研究及解读专用引用不全部增设为知识目录条目，目录计数仍为55。
+
 - 使用网页搜索及原始页面阅读核对以上来源名称、内容范围和机构身份；逐项发起链接检查。部分机构对自动请求有限制：美国国会图书馆、Sefaria和Smithsonian返回403，Project Gutenberg间歇返回503；已通过网页搜索结果核实对应书目或馆藏存在。Astrodienst的Chart types入口有防机器人中间页；相应官方页面内容可由搜索索引核对。这些情况不应误写成“所有页面都可无障碍自动抓取”。
 - 其余批量检查中的页面返回200；已检查标题，避免把不存在的维基条目或无关重定向视为来源。香港天文台“今夕是何年？”另以网页检索核对。
 - 1.0目录最终为43条知识、44条来源；1.1增加9条至53条；1.2新增OHRI与WCAG两条，共55条。分类数量仍为20/12/11，交互工具仍为24个，决策手记是独立记录流程，不计为新的术数工具。来源ID唯一且全部条目引用可解析，由本地测试检查。

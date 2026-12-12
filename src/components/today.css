@@ -1,0 +1,547 @@
+.today-page {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.today-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 25px;
+}
+.today-heading h1 {
+  font-size: clamp(30px, 4vw, 43px);
+  margin: 12px 0;
+}
+.today-heading p,
+.today-muted {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.today-date-control {
+  display: grid;
+  gap: 8px;
+  min-width: 195px;
+  padding-top: 7px;
+}
+.today-date-control label {
+  color: #b5bfae;
+  font-size: 12px;
+}
+.today-date-control input {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #131a16;
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+.today-calendar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  border-block: 1px solid var(--line);
+  padding: 18px 0;
+  margin-bottom: 26px;
+}
+.today-calendar > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+.today-calendar svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.today-calendar > div > span {
+  color: var(--muted);
+}
+.today-calendar p {
+  display: flex;
+  gap: 13px;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 13px;
+}
+.today-calendar p span {
+  color: #bdc6b7;
+}
+.today-personal,
+.today-card-section,
+.today-journal,
+.today-history {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #131b16;
+  padding: 26px;
+  margin-bottom: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.today-personal {
+  background: radial-gradient(ellipse at top right, #c5a86b13, transparent 70%), #131b16;
+  border-color: #cfb57d45;
+}
+.today-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 19px;
+}
+.today-section-head > div {
+  min-width: 0;
+}
+.today-section-head > svg {
+  color: var(--gold);
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.today-section-head h2 {
+  font-size: 23px;
+  margin: 8px 0 0;
+}
+.today-section-head h2 small {
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.today-theme-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 22px 0 14px;
+}
+.today-theme-label span {
+  font-size: 12px;
+  border: 1px solid #cfb57d40;
+  padding: 5px 10px;
+  border-radius: 4px;
+  color: #dcc590;
+}
+.today-theme-title {
+  font-size: clamp(22px, 3vw, 31px);
+  line-height: 1.5;
+  margin: 12px 0 16px;
+  font-weight: 500;
+}
+.today-meaning {
+  font-size: 15px;
+  color: #c7d0c3;
+  line-height: 1.95;
+  margin: 14px 0 21px;
+  max-width: 850px;
+}
+.today-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 16px;
+}
+.today-focus button {
+  min-height: 44px;
+  padding: 9px 15px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #c0cbbb;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.today-focus button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #cfb57d12;
+}
+.today-action {
+  padding: 18px 20px;
+  border-left: 3px solid var(--gold);
+  background: #cfb57d08;
+  border-radius: 0 7px 7px 0;
+}
+.today-action > span {
+  color: var(--gold);
+  font-size: 12px;
+}
+.today-action p {
+  font-size: 16px;
+  line-height: 1.9;
+  color: #e1e7d9;
+  margin: 8px 0 11px;
+}
+.today-action button {
+  font-size: 13px;
+}
+.today-watch {
+  font-size: 14px;
+  color: #bec7b9;
+  line-height: 1.8;
+  margin: 17px 0;
+}
+.today-watch strong {
+  color: #d9c493;
+  font-weight: 500;
+}
+.today-reason {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 23px;
+  font-size: 13px;
+  line-height: 1.85;
+  color: #b1bfae;
+}
+.today-reason summary {
+  cursor: pointer;
+  min-height: 38px;
+  color: var(--gold);
+}
+.today-reason p {
+  margin: 10px 0;
+}
+.today-reason a {
+  display: inline-block;
+  color: #d2ba82;
+  margin: 4px 20px 0 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.today-profile-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 23px;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+.today-profile-form .field {
+  flex: 1 1 270px;
+  max-width: 520px;
+}
+.today-profile-form .field small {
+  line-height: 1.8;
+  color: #a8b7a4;
+}
+.today-profile-form .field a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.today-profile-form > .button {
+  margin-bottom: 3px;
+}
+.today-profile-controls {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.today-profile-controls .text-link {
+  font-size: 12px;
+}
+.today-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 24px;
+}
+.today-columns > section {
+  display: flex;
+  flex-direction: column;
+}
+.today-card-back {
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  width: 120px;
+  border: 1px solid #cfb57d66;
+  background: repeating-linear-gradient(45deg, #cfb57d04, #cfb57d04 10px, transparent 10px, transparent 20px);
+  border-radius: 9px;
+  margin: 12px auto 20px;
+  color: var(--gold);
+}
+.today-tarot {
+  display: grid;
+  place-items: center;
+  border: 1px solid #cfb57d60;
+  border-radius: 8px;
+  min-height: 230px;
+  margin: 10px auto 20px;
+  padding: 20px;
+  width: min(100%, 220px);
+  background: #0f1712;
+}
+.today-tarot-symbol {
+  font-size: 47px;
+  color: var(--gold);
+}
+.today-tarot > span {
+  font-size: 11px;
+  color: #b3bead;
+}
+.today-tarot h3 {
+  font-size: 26px;
+  margin: 7px 0 0;
+}
+.today-tarot > p {
+  font-size: 12px;
+  margin: 3px 0;
+  color: var(--gold);
+}
+.today-card-keyword {
+  font-size: 19px;
+  margin: 5px 0 0;
+  color: #e1d2ad;
+}
+.today-card-section > .today-meaning {
+  margin-bottom: 14px;
+}
+.today-card-section > .today-muted {
+  font-size: 12px;
+  margin-top: 14px;
+}
+.today-card-section > .button {
+  align-self: flex-start;
+  margin: 5px 0 15px;
+}
+.today-card-section .today-reason {
+  margin-top: auto;
+}
+.today-journal > .field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+.today-journal textarea {
+  resize: vertical;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 13px;
+  background: #0e1510;
+  color: #e2e7da;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.85;
+  min-height: 112px;
+}
+.today-saved-context {
+  font-size: 12px;
+  color: #b2c0ac;
+  line-height: 1.8;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.today-card-section .result-reading {
+  padding: 16px;
+  margin: 12px 0 18px;
+}
+.today-card-section .rr-insights {
+  grid-template-columns: 1fr;
+}
+.today-journal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin: 10px 0 15px;
+}
+.today-history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 430px;
+  overflow-y: auto;
+}
+.today-history-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.today-history-open {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 80px;
+  gap: 16px;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: #c1cebc;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  padding: 10px 3px;
+  min-height: 44px;
+}
+.today-history-open strong {
+  color: var(--gold);
+  font-weight: 500;
+}
+.today-history-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-history-open small {
+  color: #a6b49f;
+}
+.today-delete-confirm,
+.today-error {
+  border: 1px solid #dcb27966;
+  background: #2b2418;
+  border-radius: 7px;
+  padding: 15px;
+  margin: 15px 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #e2c89e;
+}
+.today-delete-confirm p,
+.today-error p {
+  margin: 0 0 10px;
+}
+.today-delete-confirm .button {
+  margin-right: 18px;
+}
+.today-status {
+  border: 1px solid #839b7755;
+  padding: 12px 15px;
+  border-radius: 6px;
+  color: #c0d4b8;
+  font-size: 14px;
+}
+.today-footnote {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.85;
+  color: #a4b29d;
+}
+.today-footnote svg {
+  color: var(--gold);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.today-footnote a {
+  color: var(--gold);
+}
+.home-today-entry {
+  display: flex;
+  justify-content: space-between;
+  gap: 22px;
+  align-items: center;
+  padding: 22px 25px;
+  margin-bottom: 32px;
+  border: 1px solid #cfb57d55;
+  background: linear-gradient(110deg, #cfb57d0b, #152118);
+  border-radius: 9px;
+}
+.home-today-entry > div {
+  min-width: 0;
+}
+.home-today-entry h2 {
+  font-size: 23px;
+  margin: 8px 0;
+}
+.home-today-entry p {
+  margin: 0;
+  font-size: 14px;
+  color: #b3c0ae;
+  line-height: 1.8;
+}
+.home-today-entry .button {
+  flex-shrink: 0;
+}
+@media (max-width: 950px) {
+  .today-columns {
+    grid-template-columns: 1fr;
+  }
+  .today-card-section .today-reason {
+    margin-top: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .today-heading {
+    display: grid;
+    gap: 15px;
+  }
+  .today-date-control {
+    max-width: 270px;
+  }
+  .today-heading p {
+    font-size: 14px;
+  }
+  .today-personal,
+  .today-card-section,
+  .today-journal,
+  .today-history {
+    padding: 20px 17px;
+  }
+  .today-section-head h2 {
+    font-size: 21px;
+  }
+  .today-section-head .eyebrow {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+  .today-meaning {
+    font-size: 15px;
+  }
+  .today-action {
+    padding: 15px;
+  }
+  .today-action p {
+    font-size: 16px;
+  }
+  .today-journal textarea {
+    font-size: 16px;
+  }
+  .today-history-open {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .today-journal-actions .button {
+    width: 100%;
+  }
+  .today-reason summary {
+    min-height: 44px;
+  }
+  .today-profile-form > .button {
+    width: 100%;
+  }
+  .today-calendar {
+    align-items: flex-start;
+  }
+  .today-calendar p {
+    font-size: 13px;
+    gap: 8px 13px;
+  }
+  .home-today-entry {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+    margin-top: -5px;
+  }
+  .home-today-entry h2 {
+    font-size: 22px;
+  }
+  .home-today-entry .button {
+    align-self: flex-start;
+  }
+}

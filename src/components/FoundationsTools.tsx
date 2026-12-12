@@ -14,6 +14,7 @@ import {
 } from '../engine/foundations';
 import type { Phase } from '../engine/foundations';
 import './foundations.css';
+import ResultReading, { withResultReading } from './ResultReading';
 const sections = [
   ['elements', '阴阳五行'],
   ['bagua', '先后天八卦'],
@@ -53,6 +54,28 @@ export default function FoundationsTools({
     annual = annualCorrespondence(entry.stem, entry.branch),
     selected = TRIGRAMS.find((t) => t.name === trigram)!;
   const relation = branchRelations(branchA, branchB);
+  const observation = {
+    kind: 'foundations',
+    topic: tab,
+    element,
+    trigram,
+    arrangement,
+    cycle: entry,
+    annual,
+    hour,
+    branches: { a: branchA, b: branchB, relations: relation },
+    method: 'ArcanaVerse foundations v1; classical correspondence tables, not predictive inference',
+    provenance: {
+      schemaVersion: 1,
+      ruleVersion: 'arcanaverse-foundations-2026-12-03',
+      engines: { ArcanaVerse: '1.0.0' },
+      sourceUrls: foundationSources[tab],
+      methodNotes: [
+        '五行、先后天八卦、干支纳音及年度运气按本页传统对应表列示；不作个人预测。',
+        '八卦图上南下北、左东右西；时辰按输入钟表小时划分，不附加时区或换日推断。',
+      ],
+    },
+  };
   return (
     <section className="tool-panel foundations-tool">
       <div className="fd-intro">
@@ -445,32 +468,15 @@ export default function FoundationsTools({
           </div>
         </div>
       )}
+      <ResultReading toolId="foundations" data={observation} />
       <div className="fd-bottom">
         <button
           className="button secondary"
           onClick={() =>
-            onSave(`基础图谱 · ${sections.find((s) => s[0] === tab)?.[1]}`, {
-              kind: 'foundations',
-              topic: tab,
-              element,
-              trigram,
-              arrangement,
-              cycle: entry,
-              annual,
-              hour,
-              branches: { a: branchA, b: branchB, relations: relation },
-              method: 'ArcanaVerse foundations v1; classical correspondence tables, not predictive inference',
-              provenance: {
-                schemaVersion: 1,
-                ruleVersion: 'arcanaverse-foundations-2026-12-03',
-                engines: { ArcanaVerse: '1.0.0' },
-                sourceUrls: foundationSources[tab],
-                methodNotes: [
-                  '五行、先后天八卦、干支纳音及年度运气按本页传统对应表列示；不作个人预测。',
-                  '八卦图上南下北、左东右西；时辰按输入钟表小时划分，不附加时区或换日推断。',
-                ],
-              },
-            })
+            onSave(
+              `基础图谱 · ${sections.find((s) => s[0] === tab)?.[1]}`,
+              withResultReading('foundations', observation),
+            )
           }
         >
           <BookmarkPlus size={15} />
