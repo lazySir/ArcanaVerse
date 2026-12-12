@@ -40,13 +40,14 @@ import { filterRecords, recordQuestion } from './lib/record-search';
 import type { RecordFilters as RecordFilterValues } from './lib/record-search';
 import {
   BOOKMARK_KEY,
+  STORAGE_KEY,
   createRecord,
   downloadJson,
   readBookmarks,
   readRecords,
   writeRecords,
 } from './lib/storage';
-import type { SavedRecord } from './lib/storage';
+import type { RecordsReadResult, SavedRecord } from './lib/storage';
 const ChineseTools = lazy(() => import('./components/ChineseTools'));
 const DivinationTools = lazy(() => import('./components/DivinationTools'));
 const WesternTools = lazy(() => import('./components/WesternTools'));
@@ -134,7 +135,8 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const sidebarRef = useRef<HTMLElement>(null);
-  const [records, setRecords] = useState(readRecords);
+  const [recordStore, setRecordStore] = useState(readRecords);
+  const records = recordStore.status === 'ok' ? recordStore.records : [];
   const [bookmarks, setBookmarks] = useState(readBookmarks);
   const [toast, setToast] = useState('');
   const [globalQuery, setGlobalQuery] = useState('');
@@ -210,24 +212,48 @@ export default function App() {
   }, [route]);
   useEffect(() => {
     const storage = () => {
-      setRecords(readRecords());
+      setRecordStore(readRecords());
       setBookmarks(readBookmarks());
     };
     window.addEventListener('storage', storage);
     return () => window.removeEventListener('storage', storage);
   }, []);
   const save = (title: string, data: unknown) => {
+    const exportResult = () => {
+      try {
+        downloadJson('ArcanaVerse-result.json', { title, data });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const local = readRecords();
+    if (local.status !== 'ok') {
+      setRecordStore(local);
+      const exported = exportResult();
+      setToast(
+        exported
+          ? '探索记录无法读取，已暂停写入；当前测算已导出。请到「我的记录」另行备份原始数据。'
+          : '探索记录无法读取，写入已暂停；当前测算也无法导出，请稍后重试并保存原始数据。',
+      );
+      return false;
+    }
     try {
       const record = createRecord(title, route.id || 'bazi', data);
-      const next = [record, ...records].slice(0, 200);
+      const next = [record, ...local.records.filter((item) => item.id !== record.id)].slice(0, 200);
       writeRecords(next);
-      setRecords(next);
+      setRecordStore({ status: 'ok', records: next, raw: JSON.stringify(next) });
       setLatestSaved(record);
       setToast('已保存到「我的记录」，仅留在此浏览器。');
       return true;
     } catch {
-      setToast('保存未成功：浏览器存储可能已满或被禁用。请导出当前结果。');
-      downloadJson('ArcanaVerse-result.json', { title, data });
+      setRecordStore(readRecords());
+      const exported = exportResult();
+      setToast(
+        exported
+          ? '保存未成功：浏览器存储可能已满或被禁用。当前测算已导出。'
+          : '保存与导出均未成功：请检查浏览器下载和存储权限后重试。',
+      );
       return false;
     }
   };
@@ -242,12 +268,19 @@ export default function App() {
     }
   };
   const removeRecord = (id: string) => {
+    const local = readRecords();
+    if (local.status !== 'ok') {
+      setRecordStore(local);
+      setToast('删除已停止：现有记录无法完整读取。请先检查并备份原始数据。');
+      return;
+    }
     try {
-      const next = records.filter((r) => r.id !== id);
+      const next = local.records.filter((r) => r.id !== id);
       writeRecords(next);
-      setRecords(next);
+      setRecordStore({ status: 'ok', records: next, raw: JSON.stringify(next) });
       setToast('这条记录已从本机删除。');
     } catch {
+      setRecordStore(readRecords());
       setToast('删除失败，请检查浏览器存储权限。');
     }
   };
@@ -424,7 +457,11 @@ export default function App() {
           ) : activePage === 'records' ? (
             <RecordsPage
               records={records}
-              updateRecords={setRecords}
+              storageState={recordStore}
+              retryStorage={() => setRecordStore(readRecords())}
+              updateRecords={(next) =>
+                setRecordStore({ status: 'ok', records: next, raw: JSON.stringify(next) })
+              }
               bookmarks={bookmarks}
               remove={removeRecord}
               toggleBookmark={toggleBookmark}
@@ -1028,12 +1065,16 @@ function Article({ entry, saved, toggle }: { entry: KnowledgeEntry; saved: boole
 
 function RecordsPage({
   records,
+  storageState,
+  retryStorage,
   updateRecords,
   bookmarks,
   remove,
   toggleBookmark,
 }: {
   records: SavedRecord[];
+  storageState: RecordsReadResult;
+  retryStorage: () => void;
   updateRecords: (records: SavedRecord[]) => void;
   bookmarks: string[];
   remove: (id: string) => void;
@@ -1091,7 +1132,38 @@ function RecordsPage({
       </div>
       {tab === 'records' && (
         <>
-          <RecordImport onChange={updateRecords} />
+          {storageState.status !== 'ok' && (
+            <section className="record-transfer" aria-label="探索记录读取异常">
+              <h2>探索记录暂时无法读取</h2>
+              <div className="record-transfer-error" role="alert">
+                <p>
+                  {storageState.status === 'invalid'
+                    ? '现有记录无法完整读取，已暂停保存和删除，原始数据保持原样。请先导出本机原始数据留存，排查或修复后重新读取。'
+                    : '浏览器暂时不允许读取记录，已暂停保存和删除。请检查存储权限后重新读取。'}
+                </p>
+              </div>
+              <div className="record-import-actions">
+                {storageState.status === 'invalid' && (
+                  <button
+                    className="button secondary compact"
+                    onClick={() =>
+                      downloadJson('ArcanaVerse-records-raw.json', {
+                        key: STORAGE_KEY,
+                        raw: storageState.raw,
+                      })
+                    }
+                  >
+                    <Download size={15} aria-hidden="true" />
+                    导出本机原始数据
+                  </button>
+                )}
+                <button className="button secondary compact" onClick={retryStorage}>
+                  重新读取记录
+                </button>
+              </div>
+            </section>
+          )}
+          <RecordImport onChange={updateRecords} showRawRecovery={storageState.status === 'ok'} />
           {records.length > 0 && <RecordFilters records={records} filters={filters} onChange={setFilters} />}
         </>
       )}
@@ -1105,7 +1177,7 @@ function RecordsPage({
         ) : (
           <EmptyCollection kind="knowledge" />
         )
-      ) : visibleRecords.length ? (
+      ) : storageState.status !== 'ok' ? null : visibleRecords.length ? (
         <div className="record-list">
           {visibleRecords.map((record) => {
             const tool = toolDefinitions.find((t) => t.id === record.tool);

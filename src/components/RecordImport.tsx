@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { parseRecordImport, planRecordImport } from '../lib/record-transfer';
 import type { RecordImportPlan } from '../lib/record-transfer';
-import { downloadJson, STORAGE_KEY, writeRecords } from '../lib/storage';
+import { downloadJson, readRecords, STORAGE_KEY, writeRecords } from '../lib/storage';
 import type { SavedRecord } from '../lib/storage';
 
 type ImportPreview = {
@@ -23,7 +23,13 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-export default function RecordImport({ onChange }: { onChange: (records: SavedRecord[]) => void }) {
+export default function RecordImport({
+  onChange,
+  showRawRecovery = true,
+}: {
+  onChange: (records: SavedRecord[]) => void;
+  showRawRecovery?: boolean;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef(0);
   const [loading, setLoading] = useState(false);
@@ -33,19 +39,15 @@ export default function RecordImport({ onChange }: { onChange: (records: SavedRe
   const [rawBackup, setRawBackup] = useState<string>();
 
   function readLocalRecords() {
-    let raw: string | null;
     setRawBackup(undefined);
-    try {
-      raw = localStorage.getItem(STORAGE_KEY);
-    } catch {
+    const local = readRecords();
+    if (local.status === 'unavailable')
       throw new Error('无法读取现有记录，请检查浏览器的存储权限后重试。导入尚未保存。');
-    }
-    try {
-      return { raw, records: raw === null ? [] : parseRecordImport(raw) };
-    } catch {
-      setRawBackup(raw ?? undefined);
+    if (local.status === 'invalid') {
+      setRawBackup(local.raw);
       throw new Error('现有记录无法完整读取，为保护原始数据，本次导入已停止。请先导出本机原始数据留存。');
     }
+    return { raw: local.raw, records: local.records };
   }
 
   async function selectFile(event: ChangeEvent<HTMLInputElement>) {
@@ -161,7 +163,7 @@ export default function RecordImport({ onChange }: { onChange: (records: SavedRe
       {error && (
         <div className="record-transfer-error" role="alert">
           <p>{error}</p>
-          {rawBackup !== undefined && (
+          {showRawRecovery && rawBackup !== undefined && (
             <button className="button secondary compact" onClick={exportRaw}>
               <Download size={15} aria-hidden="true" />
               导出本机原始数据

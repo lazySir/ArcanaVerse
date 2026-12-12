@@ -68,7 +68,7 @@ function renderableRaw(raw: Record<string, unknown>, method: string, date: strin
       input.date <= date &&
       text(input.time, 5) &&
       /^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) &&
-      ['male', 'female'].includes(input.gender as string) &&
+      (input.gender === undefined || ['male', 'female'].includes(input.gender as string)) &&
       [1, 2].includes(input.daySect as number) &&
       raw.targetDate === date &&
       Array.isArray(raw.pillars) &&

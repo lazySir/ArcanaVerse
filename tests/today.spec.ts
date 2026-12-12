@@ -8,7 +8,6 @@ async function fillBazi(page: Page, time = '04:00') {
   await page.getByRole('button', { name: '八字看今日', exact: true }).click();
   await page.getByLabel('出生日期 · 公历东八区', { exact: true }).fill('2000-01-07');
   await page.getByLabel('出生时间 · 东八区', { exact: true }).fill(time);
-  await page.getByRole('combobox', { name: '传统排运参数', exact: true }).selectOption('male');
   await page.getByRole('combobox', { name: '换日规则', exact: true }).selectOption('2');
 }
 
@@ -42,11 +41,10 @@ test('today waits for a chosen method and complete birth inputs before giving a 
   await page.getByRole('button', { name: '八字看今日', exact: true }).click();
   await expect(page.getByLabel('出生日期 · 公历东八区', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('出生时间 · 东八区', { exact: true })).toHaveValue('');
-  await expect(page.getByRole('combobox', { name: '传统排运参数', exact: true })).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: '传统排运参数', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '排出八字，看今日', exact: true }).click();
   await expect(page.getByRole('region', { name: RESULT, exact: true })).toHaveCount(0);
   await page.getByLabel('出生日期 · 公历东八区', { exact: true }).fill('2000-01-07');
-  await page.getByRole('combobox', { name: '传统排运参数', exact: true }).selectOption('male');
   await page.getByRole('button', { name: '排出八字，看今日', exact: true }).click();
   await expect(page.getByRole('region', { name: RESULT, exact: true })).toHaveCount(0);
   await fillBazi(page);
@@ -64,6 +62,59 @@ test('today waits for a chosen method and complete birth inputs before giving a 
   await expect(page.getByLabel('我准备做的一件事')).not.toHaveValue('');
 });
 
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`today announces every completed reading, moves focus, and respects ${reducedMotion} motion`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (options) {
+        const calls = JSON.parse(document.documentElement.dataset.scrollCalls || '[]');
+        calls.push({ id: this.id, options });
+        document.documentElement.dataset.scrollCalls = JSON.stringify(calls);
+        return original.call(this, options);
+      };
+    });
+    await page.goto('/#/today');
+    await fillBazi(page);
+    const submit = page.getByRole('button', { name: '排出八字，看今日', exact: true });
+    const heading = page.locator('#daily-method-result-heading');
+    const status = page.locator('.dm-status');
+    await submit.click();
+    await expect(heading).toBeFocused();
+    await expect(status).toHaveText('第1次今日测算已完成，可查看结论、宜忌与测算依据。');
+    const title = await heading.textContent();
+    await submit.click();
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveText(title!);
+    await expect(status).toHaveText('第2次今日测算已完成，可查看结论、宜忌与测算依据。');
+    const calls = await page.evaluate(() => JSON.parse(document.documentElement.dataset.scrollCalls || '[]'));
+    expect(calls.filter((call: { id: string }) => call.id === 'daily-method-result')).toEqual([
+      {
+        id: 'daily-method-result',
+        options: { block: 'start', behavior: reducedMotion === 'reduce' ? 'instant' : 'smooth' },
+      },
+      {
+        id: 'daily-method-result',
+        options: { block: 'start', behavior: reducedMotion === 'reduce' ? 'instant' : 'smooth' },
+      },
+    ]);
+
+    await page.getByLabel('我准备做的一件事').fill('核对今日安排');
+    await page.getByRole('button', { name: '保存这一天的记录', exact: true }).click();
+    await page.getByRole('button', { name: '打开一条记录继续回顾' }).click();
+    await expect(page.getByLabel('回过头看，实际怎样？')).toBeFocused();
+    const reviewCalls = await page.evaluate(() =>
+      JSON.parse(document.documentElement.dataset.scrollCalls || '[]'),
+    );
+    expect(reviewCalls.at(-1)).toEqual({
+      id: 'daily-journal-heading',
+      options: { block: 'center', behavior: reducedMotion === 'reduce' ? 'instant' : 'smooth' },
+    });
+  });
+}
+
 test('changing birth inputs or the viewing date invalidates an unsaved result and preserves the saved snapshot', async ({
   page,
 }) => {
@@ -74,6 +125,7 @@ test('changing birth inputs or the viewing date invalidates an unsaved result an
   const originalVerdict = await reading.locator('.dm-verdict').innerText();
   await page.getByRole('button', { name: '保存这一天的记录' }).click();
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '[]')[0], ENTRIES_KEY);
+  expect(saved.methodReading.raw.input).not.toHaveProperty('gender');
   await page.getByLabel('出生时间 · 东八区', { exact: true }).fill('12:00');
   await expect(reading).toHaveCount(0);
   await page.getByRole('button', { name: '排出八字，看今日', exact: true }).click();
@@ -82,7 +134,7 @@ test('changing birth inputs or the viewing date invalidates an unsaved result an
   await expect(reading).toHaveCount(0);
   await page.getByRole('button', { name: '排出八字，看今日', exact: true }).click();
   await expect(reading).toBeVisible();
-  await page.getByRole('combobox', { name: '传统排运参数', exact: true }).selectOption('female');
+  await page.getByRole('combobox', { name: '换日规则', exact: true }).selectOption('1');
   await expect(reading).toHaveCount(0);
   await page.getByRole('button', { name: '排出八字，看今日', exact: true }).click();
   await expect(reading).toBeVisible();
@@ -105,7 +157,7 @@ test('changing birth inputs or the viewing date invalidates an unsaved result an
   await page.getByRole('button', { name: '八字看今日', exact: true }).click();
   await expect(page.getByLabel('出生日期 · 公历东八区', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('出生时间 · 东八区', { exact: true })).toHaveValue('');
-  await expect(page.getByRole('combobox', { name: '传统排运参数', exact: true })).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: '传统排运参数', exact: true })).toHaveCount(0);
   await page.getByText('回看已保存的测算', { exact: true }).click();
   await expect(page.locator('.today-saved-method')).toContainText(originalVerdict);
   expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '[]')[0], ENTRIES_KEY)).toEqual(
@@ -236,6 +288,12 @@ for (const width of [320, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/#/today');
+    for (const hint of [
+      '用出生年月日时排四柱，再看当天干支。',
+      '带着今天的问题，选牌阵抽牌或录入实体牌。',
+      '围绕今天的一件事，报两个数起卦。',
+    ])
+      await expect(page.getByText(hint, { exact: true })).toBeVisible();
     await fillBazi(page);
     await page.getByRole('button', { name: '排出八字，看今日', exact: true }).click();
     const reading = page.getByRole('region', { name: RESULT, exact: true });
@@ -245,11 +303,12 @@ for (const width of [320, 390]) {
       method: 'bazi',
       date: '2026-12-12',
       raw: {
-        input: { date: '2000-01-07', time: '04:00', gender: 'male', daySect: 2 },
+        input: { date: '2000-01-07', time: '04:00', daySect: 2 },
         targetDate: '2026-12-12',
         dailyComparison: { dayMaster: '甲', dailyGod: '七杀', hourGod: '食神' },
       },
     });
+    expect(exported.methodReading.raw.input).not.toHaveProperty('gender');
     expect(exported.methodReading.suitable).toContain('先办要紧事');
     expect(exported.methodReading.evidence.length).toBeGreaterThan(0);
     const content = JSON.stringify(exported);

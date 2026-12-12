@@ -17,6 +17,7 @@ import {
 } from '../lib/daily';
 import type { DayEntry } from '../lib/daily';
 import { downloadJson } from '../lib/storage';
+import { preferredScrollBehavior } from '../lib/motion';
 import ResultReading from './ResultReading';
 import DailyMethodForm, { DailyMethodResult } from './DailyMethodForm';
 import './today.css';
@@ -86,7 +87,7 @@ export default function TodayPage() {
       document.getElementById('daily-reflection')?.focus({ preventScroll: true });
       document
         .getElementById('daily-journal-heading')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        ?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'center' });
     });
   }
 

@@ -91,7 +91,6 @@ describe('local weekly review', () => {
         methodReading: baziDaily('2026-12-11', {
           date: '2000-01-07',
           time: '04:00',
-          gender: 'male',
         }),
       }),
       day('2026-12-12', { reading: { ...legacyReading, focus: 'relationships' } }),

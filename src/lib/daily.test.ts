@@ -63,7 +63,7 @@ describe('method daily snapshots', () => {
   });
   it('round trips each method with its actual inputs and original result', () => {
     const results = [
-      baziDaily(date, { date: '2000-01-07', time: '08:30', gender: 'female' }),
+      baziDaily(date, { date: '2000-01-07', time: '08:30' }),
       tarot(),
       meihuaDaily(date, { question: '今天如何推进工作？', upperSeed: 7, lowerSeed: 12 }),
     ];
@@ -72,6 +72,19 @@ describe('method daily snapshots', () => {
       const restored = parseDailyEntries(JSON.stringify([entry]));
       expect(restored[0].methodReading).toEqual(methodReading);
     }
+  });
+
+  it('retains gender in historical bazi snapshots without adding it to new ones', () => {
+    const current = baziDaily(date, { date: '2000-01-07', time: '08:30' });
+    expect(current.raw.input).not.toHaveProperty('gender');
+    const historical = structuredClone(current);
+    historical.version = 'method-daily-2026.12.12-v2';
+    historical.raw.input = { ...(historical.raw.input as object), gender: 'female' };
+    historical.contextLabel = '2000-01-07 08:30 · 女 · 00:00换日 · 东八区';
+    const raw = JSON.stringify([{ ...emptyDay(date), methodReading: historical }]);
+    expect(parseDailyEntries(raw)[0].methodReading).toEqual(historical);
+    historical.raw.input = { ...(historical.raw.input as object), gender: 'invalid' };
+    expect(parseMethodSnapshot(historical)).toBeNull();
   });
 
   it('keeps legacy entries and readings without adding a new result', () => {
@@ -134,7 +147,7 @@ describe('method daily snapshots', () => {
     let nested: Record<string, unknown> = {};
     for (let depth = 0; depth < 40; depth++) nested = { child: nested };
     expect(parseMethodSnapshot({ ...result, raw: { ...result.raw, extra: nested } })).toBeNull();
-    const bazi = baziDaily(date, { date: '2000-01-07', time: '08:30', gender: 'female' });
+    const bazi = baziDaily(date, { date: '2000-01-07', time: '08:30' });
     expect(
       parseMethodSnapshot({ ...bazi, raw: { ...bazi.raw, pillars: [{ name: { toString: null } }] } }),
     ).toBeNull();

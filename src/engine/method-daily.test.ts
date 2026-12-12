@@ -6,7 +6,7 @@ import { TAROT_DECK } from './western';
 import { baziDaily, meihuaDaily, tarotDaily } from './method-daily';
 import { TAROT_SPREADS } from './tarot-spreads';
 
-const birth = { date: '2000-01-07', time: '04:00', gender: 'male' as const, daySect: 2 as const };
+const birth = { date: '2000-01-07', time: '04:00', daySect: 2 as const };
 const card = (id: string, reversed = false) => ({ ...TAROT_DECK.find((item) => item.id === id)!, reversed });
 
 describe('method-selected daily readings', () => {
@@ -37,7 +37,7 @@ describe('method-selected daily readings', () => {
       expect(result.raw.options).toEqual(
         spread.id === 'two-path' ? { a: '先写计划', b: '先讨论' } : undefined,
       );
-      expect(result.version).toBe('method-daily-2026.12.12-v2');
+      expect(result.version).toBe('method-daily-2026.12.13-v3');
     }
   });
 
@@ -80,7 +80,7 @@ describe('method-selected daily readings', () => {
   });
   it('derives bazi from the complete birth input and the selected calendar day', () => {
     const result = baziDaily('2026-12-12', birth);
-    const natal = calculateBazi(birth);
+    const natal = calculateBazi({ ...birth, gender: 'male' });
     expect(result).toMatchObject({ method: 'bazi', date: '2026-12-12' });
     expect(result.raw.pillars).toEqual(natal.pillars);
     expect(result.raw.input).toMatchObject(birth);
@@ -96,6 +96,15 @@ describe('method-selected daily readings', () => {
       suitable: result.suitable,
       avoid: result.avoid,
     });
+  });
+
+  it('does not collect or persist the unused gender parameter for a daily reading', () => {
+    const result = baziDaily('2026-12-12', birth);
+    expect(result.raw.input).toEqual(birth);
+    expect(JSON.stringify(result)).not.toMatch(/gender|性别|男|女|顺排|逆排/);
+    const legacyMale = { ...birth, gender: 'male' };
+    const legacyFemale = { ...birth, gender: 'female' };
+    expect(baziDaily('2026-12-12', legacyMale)).toEqual(baziDaily('2026-12-12', legacyFemale));
   });
 
   it('uses the actual birth hour in conclusions and advice, rather than only displaying it', () => {
@@ -224,7 +233,6 @@ describe('method-selected daily readings', () => {
     }
     expect(() => baziDaily('1999-01-01', birth)).toThrow();
     expect(() => baziDaily('2026-12-12', { ...birth, time: '24:00' })).toThrow();
-    expect(() => baziDaily('2026-12-12', { ...birth, gender: 'unknown' as 'male' })).toThrow();
     expect(() => baziDaily('2026-12-12', { ...birth, daySect: 3 as 1 })).toThrow();
     for (const question of ['   ', '问'.repeat(501)]) {
       expect(() => tarotDaily('2026-12-12', { question, focus: 'work', cards: [card('major-0')] })).toThrow();

@@ -9,7 +9,7 @@ import { explainResult, READING_FOCUSES, type Reading, type ReadingFocus } from 
 import type { DrawnCard } from './western';
 import { getTarotSpread, resolveTarotCards, type TarotSpreadId } from './tarot-spreads';
 
-export const METHOD_DAILY_VERSION = 'method-daily-2026.12.12-v2';
+export const METHOD_DAILY_VERSION = 'method-daily-2026.12.13-v3';
 
 export type DailyMethod = 'bazi' | 'tarot' | 'meihua';
 export type MethodDailyReading = {
@@ -26,7 +26,7 @@ export type MethodDailyReading = {
   raw: Record<string, unknown>;
   reading: Reading;
 };
-export type DailyBaziInput = Pick<BaziInput, 'date' | 'time' | 'gender' | 'daySect'>;
+export type DailyBaziInput = Pick<BaziInput, 'date' | 'time' | 'daySect'>;
 export type DailyTarotInput = {
   question: string;
   focus: ReadingFocus;
@@ -183,7 +183,9 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
   const natal = calculateBazi({
     date: input.date,
     time: input.time,
-    gender: input.gender,
+    // The shared full-chart API requires a luck-direction parameter. Daily readings
+    // use only pillars; never expose or persist this unused internal default.
+    gender: 'male',
     daySect: input.daySect,
   });
   const calendar = calculateCalendar({ date, time: '12:00' });
@@ -215,10 +217,10 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
     avoid: unique([theme.avoid[0], hourAdvice.avoid, branchAdvice.avoid]),
   };
   const boundary =
-    '本站简式八字日读：以本命日主对照流日干十神，以本命时干十神补充行动，再核对流日支与四柱的同支、六合、六冲；组合顺序为本站约定，六冲优先，其次六合、同支。出生时刻用于真实时柱与相关提醒；性别仅用于原排盘的传统排运方向，本页不取大运。流日以东八区所选公历日正午取值，出生换日按所选规则；未分析旺衰喜忌、合化、刑害和流时，不代表完整流派断法或事件预测。';
+    '本站简式八字日读：以本命日主对照流日干十神，以本命时干十神补充行动，再核对流日支与四柱的同支、六合、六冲；组合顺序为本站约定，六冲优先，其次六合、同支。出生时刻用于真实时柱与相关提醒，本页不取大运。流日以东八区所选公历日正午取值，出生换日按所选规则；未分析旺衰喜忌、合化、刑害和流时，不代表完整流派断法或事件预测。';
   const convention = natal.input.daySect === 1 ? '23:00换日' : '00:00换日';
   const evidence = [
-    `出生输入：${input.date} ${input.time}，${input.gender === 'male' ? '男' : '女'}，${convention}，东八区标准时。`,
+    `出生输入：${input.date} ${input.time}，${convention}，东八区标准时。`,
     `本命四柱：${natal.pillars.map((pillar) => pillar.name + pillar.ganzhi).join('、')}；日主${natal.dayMaster}。`,
     `${date}正午为${calendar.dayGanzhi}日；流日干${dailyStem}相对日主${natal.dayMaster}为${dailyGod}，决定第一组提醒。`,
     `出生时柱${hour.ganzhi}；时干${hour.stem}相对日主${natal.dayMaster}为${hourGod}，按本站约定参与第二组具体行动。`,
@@ -228,14 +230,12 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
         : `流日支${dailyBranch}与本命${row.pillar}${row.natalBranch}：${dailyBranch}${row.natalBranch}${row.relation}。`,
     ),
     `本次附加提醒按六冲、六合、同支的顺序采用${relation}；结构名称不等于已经发生的事情或吉凶判断。`,
-    `性别参与原排盘的排运方向：${natal.luck.forward ? '顺排' : '逆排'}；本页未用大运推断今日事件。`,
   ];
   const raw = {
     kind: 'bazi',
     input: {
       date: natal.input.date,
       time: natal.input.time,
-      gender: natal.input.gender,
       daySect: natal.input.daySect,
     },
     pillars: natal.pillars,
@@ -287,7 +287,7 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
     reading,
     evidence,
     boundary,
-    `${input.date} ${input.time} · ${input.gender === 'male' ? '男' : '女'} · ${convention} · 东八区`,
+    `${input.date} ${input.time} · ${convention} · 东八区`,
   );
 }
 

@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowRight, ScrollText, Sparkles } from 'lucide-react';
 import { baziDaily, meihuaDaily, tarotDaily } from '../engine/method-daily';
 import type { DailyMethod, MethodDailyReading } from '../engine/method-daily';
-import type { Gender } from '../engine/chinese';
+import { preferredScrollBehavior } from '../lib/motion';
 import { dateInDailyZone } from '../engine/daily';
 import { READING_FOCUSES } from '../engine/interpretation';
 import type { ReadingFocus } from '../engine/interpretation';
@@ -128,7 +128,9 @@ export function DailyMethodResult({
       )}
       {reading.method === 'tarot' && <TarotResultContext data={reading.raw} />}
       <ActualCalculation reading={reading} />
-      <h3>{reading.title}</h3>
+      <h3 id={snapshot ? undefined : 'daily-method-result-heading'} tabIndex={snapshot ? undefined : -1}>
+        {reading.title}
+      </h3>
       <p className="dm-verdict">{reading.verdict}</p>
       <div className="dm-advice" role="group" aria-label="本次宜忌">
         <div>
@@ -191,7 +193,6 @@ export default function DailyMethodForm({
   const [method, setMethod] = useState<DailyMethod | null>(null);
   const [birthDate, setBirthDate] = useState('');
   const [time, setTime] = useState('');
-  const [gender, setGender] = useState<Gender | ''>('');
   const [daySect, setDaySect] = useState<1 | 2>(2);
   const [tarotQuestion, setTarotQuestion] = useState('');
   const [focus, setFocus] = useState<ReadingFocus>('work');
@@ -201,8 +202,20 @@ export default function DailyMethodForm({
   const [lowerSeed, setLowerSeed] = useState('');
   const [error, setError] = useState('');
   const [invalidated, setInvalidated] = useState(false);
+  const [completedCount, setCompletedCount] = useState(0);
   const today = dateInDailyZone();
   const latestBirthDate = date < today ? date : today;
+
+  useEffect(() => {
+    if (!reading || completedCount === 0) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('daily-method-result-heading')?.focus({ preventScroll: true });
+      document
+        .getElementById('daily-method-result')
+        ?.scrollIntoView({ block: 'start', behavior: preferredScrollBehavior() });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reading, completedCount]);
 
   function invalidate() {
     if (reading) setInvalidated(true);
@@ -216,8 +229,7 @@ export default function DailyMethodForm({
     try {
       let result: MethodDailyReading;
       if (method === 'bazi') {
-        if (!gender) throw new Error('请选择传统排运参数。');
-        result = baziDaily(date, { date: birthDate, time, gender, daySect });
+        result = baziDaily(date, { date: birthDate, time, daySect });
       } else if (method === 'tarot') {
         if (!tarotQuestion.trim()) throw new Error('先写下今天想问的事，再抽牌。');
         result = tarotDaily(date, { question: tarotQuestion, focus, ...prepareTarotInput(tarotSetup) });
@@ -231,11 +243,7 @@ export default function DailyMethodForm({
       onReadingChange(result);
       setError('');
       setInvalidated(false);
-      requestAnimationFrame(() =>
-        document
-          .getElementById('daily-method-result')
-          ?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
-      );
+      setCompletedCount((count) => count + 1);
     } catch (failure) {
       onReadingChange(null);
       setError(failure instanceof Error ? failure.message : '本次测算未完成，请检查资料后重试。');
@@ -307,21 +315,6 @@ export default function DailyMethodForm({
                       setTime(event.target.value);
                     }}
                   />
-                </label>
-                <label className="field">
-                  <span>传统排运参数</span>
-                  <select
-                    required
-                    value={gender}
-                    onChange={(event) => {
-                      invalidate();
-                      setGender(event.target.value as Gender | '');
-                    }}
-                  >
-                    <option value="">请选择</option>
-                    <option value="male">男</option>
-                    <option value="female">女</option>
-                  </select>
                 </label>
                 <label className="field">
                   <span>换日规则</span>
@@ -463,6 +456,11 @@ export default function DailyMethodForm({
           )}
         </form>
       )}
+      <p className="dm-status" role="status" aria-atomic="true">
+        {reading && completedCount > 0
+          ? `第${completedCount}次今日测算已完成，可查看结论、宜忌与测算依据。`
+          : ''}
+      </p>
       {reading && (
         <div id="daily-method-result">
           <DailyMethodResult reading={reading} onUseAction={onUseAction} />
