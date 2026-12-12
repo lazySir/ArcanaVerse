@@ -223,6 +223,12 @@ const labels: Record<string, string> = {
   fullName: '全名',
   question: '当时的问题',
   cards: '抽取的牌',
+  spreadId: '牌阵标识',
+  spread: '本次牌阵与牌位',
+  drawMode: '牌面来源',
+  allowReversed: '允许逆位',
+  options: '本次两个方案',
+  description: '说明',
   reversed: '逆位',
   keyword: '关键词',
   keywords: '关键词',
@@ -320,6 +326,7 @@ const values: Record<string, string> = {
   qimen: '奇门遁甲',
   chaibu: '拆补法',
   manual: '手动指定',
+  random: '系统随机抽牌',
   midnight: '子正 00:00 换日',
   'zi-hour': '子初 23:00 换日',
   yang: '阳遁',
@@ -356,6 +363,7 @@ const translatedFields = new Set([
   'system',
   'arrangement',
   'method',
+  'drawMode',
 ]);
 function shortName(value: unknown, i: number) {
   if (value && typeof value === 'object') {
@@ -414,13 +422,21 @@ export function SnapshotView({ data, depth = 0, field }: { data: unknown; depth?
           .map(([key, value]) => (
             <div key={key} className="snapshot-field">
               <dt>
-                {key === 'originalPalace'
-                  ? typeof value === 'boolean'
-                    ? '来因宫'
-                    : '原始落宫'
-                  : key === 'index' && ('letter' in data || 'character' in data)
-                    ? '原输入位置（从0计）'
-                    : labels[key] || key}
+                {field === 'options' && (key === 'a' || key === 'b')
+                  ? key === 'a'
+                    ? '方案 A'
+                    : '方案 B'
+                  : key === 'positions' && 'spreadId' in data
+                    ? '牌位'
+                    : key === 'positions' && 'description' in data && 'label' in data
+                      ? '牌位'
+                      : key === 'originalPalace'
+                        ? typeof value === 'boolean'
+                          ? '来因宫'
+                          : '原始落宫'
+                        : key === 'index' && ('letter' in data || 'character' in data)
+                          ? '原输入位置（从0计）'
+                          : labels[key] || key}
               </dt>
               <dd>
                 {value && typeof value === 'object' && depth > 0 ? (

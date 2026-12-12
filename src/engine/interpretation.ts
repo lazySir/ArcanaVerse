@@ -10,6 +10,7 @@ import {
 } from '../data/interpretation-content';
 import { TAROT_DECK, RUNES, NUMBER_PROMPTS, SEFIROT, MINERALS, HOUSE_THEMES } from './western';
 import { readHexagram } from './divination';
+import { getTarotSpread } from './tarot-spreads';
 import {
   BAZI_CONCLUSIONS,
   HEXAGRAM_CONCLUSIONS,
@@ -17,7 +18,7 @@ import {
   type ReadingConclusion,
 } from '../data/interpretation-conclusions';
 
-export const READING_VERSION = 'arcanaverse-reading-2026-12-12-focus-fortune-v2';
+export const READING_VERSION = 'arcanaverse-reading-2026-12-12-tarot-spreads-v3';
 export type { ReadingConclusion } from '../data/interpretation-conclusions';
 export type ReadingSource = { id: string; title: string; url: string; scope: string };
 export const READING_FOCUSES = [
@@ -205,7 +206,7 @@ function finish(
     toolId,
     title,
     summary,
-    items: items.slice(0, 4),
+    items: items.slice(0, toolId === 'tarot' ? 6 : 4),
     nextSteps: [...new Set(nextSteps)].slice(0, 3),
     boundary,
     sources: [...ids.flatMap((id) => (SOURCES[id] ? [SOURCES[id]] : [])), ...extraSources, EDITORIAL],
@@ -563,20 +564,47 @@ function astrologyReading(toolId: string, d: Data): Reading | null {
 }
 function tarotReading(toolId: string, d: Data): Reading | null {
   const raw = arr(d.cards);
-  if (![1, 3].includes(raw.length)) return null;
+  const spread = getTarotSpread(d.spreadId, raw.length);
+  if (
+    !spread ||
+    (d.drawMode !== undefined && !['random', 'manual'].includes(str(d.drawMode))) ||
+    (d.allowReversed !== undefined && typeof d.allowReversed !== 'boolean')
+  )
+    return null;
   const cards = raw.map(obj).map((c) => ({ raw: c, card: TAROT_DECK.find((t) => t.id === c.id) }));
-  if (cards.some((x) => !x.card)) return null;
+  if (
+    cards.some((x) => !x.card || (x.raw.reversed !== undefined && typeof x.raw.reversed !== 'boolean')) ||
+    new Set(cards.map((entry) => entry.card?.id)).size !== cards.length ||
+    (d.allowReversed === false && cards.some((entry) => entry.raw.reversed === true))
+  )
+    return null;
+  const options = obj(d.options);
+  if (
+    spread.id === 'two-path' &&
+    ![options.a, options.b].every(
+      (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 80,
+    )
+  )
+    return null;
+  if (spread.id !== 'two-path' && d.options !== undefined) return null;
   const items = cards.map(({ raw, card }, i) => {
     const c = card!;
     const reversed = raw.reversed === true;
+    const position = spread.positions[i];
+    const label = d.spreadId === undefined && cards.length === 1 ? '此刻主题' : position.label;
+    const optionEvidence =
+      spread.id === 'two-path' && i < 4
+        ? [`方案${i < 2 ? 'A' : 'B'}：${str(i < 2 ? options.a : options.b)}`]
+        : [];
     return item(
       `card-${i}`,
-      `${cards.length === 1 ? '此刻主题' : ['观察', '思考', '行动'][i]}：${c.name}${reversed ? '（逆位）' : '（正位）'}`,
-      `以“${c.keyword}”为阅读入口。${c.prompt}${reversed ? '本站逆位读法是把主题转向内在、受阻或需要重新审视的部分；不简单翻译为坏结果。' : '先找实际处境中与这个主题有关的一件事，不必强行让所有描述都符合。'}`,
+      `${label}：${c.name}${reversed ? '（逆位）' : '（正位）'}`,
+      `以“${c.keyword}”为阅读入口。${c.prompt}${d.spreadId === undefined ? '' : position.prompt}${reversed ? '本站逆位读法是把主题转向内在、受阻或需要重新审视的部分；不简单翻译为坏结果。' : '先找实际处境中与这个主题有关的一件事，不必强行让所有描述都符合。'}`,
       [
         `牌面：${c.english}`,
-        `位置：${cards.length === 1 ? '单牌' : ['观察', '思考', '行动'][i]}`,
+        `位置：${d.spreadId === undefined && cards.length === 1 ? '单牌' : position.label}`,
         `朝向：${reversed ? '逆位' : '正位'}`,
+        ...optionEvidence,
       ],
       'waite',
       'editorial',
@@ -596,17 +624,24 @@ function tarotReading(toolId: string, d: Data): Reading | null {
   return finish(
     toolId,
     `${keywords.join(' → ')}：把牌面连成一个问题`,
-    cards.length === 1
-      ? `这次是${cards[0].card!.name}，可以围绕“${keywords[0]}”观察当下。`
-      : `依次从“${keywords[0]}”看现状，用“${keywords[1]}”重新思考，再由“${keywords[2]}”选一个小行动；三牌不自动代表过去、现在、未来。`,
+    d.spreadId !== undefined && spread.id !== 'action'
+      ? `本次采用「${spread.label}」，依次以${spread.positions.map((position, index) => `“${position.label}”结合“${keywords[index]}”`).join('、')}组织阅读。${spread.id === 'two-path' ? '分别核实两个方案的现实条件，不比较胜负或预测成功。' : spread.description}`
+      : cards.length === 1
+        ? `这次是${cards[0].card!.name}，可以围绕“${keywords[0]}”观察当下。`
+        : `依次从“${keywords[0]}”看现状，用“${keywords[1]}”重新思考，再由“${keywords[2]}”选一个小行动；三牌不自动代表过去、现在、未来。`,
     items,
     [
       cards.at(-1)!.card!.prompt,
       '把回答缩小成今天可完成的一步，稍后记录实际发生了什么；不因不喜欢结果而反复抽到满意为止。',
     ],
     ['waite'],
-    '本次为随机抽取，牌位及中文提示是本站现代原创练习。' +
-      (cards.length === 3 ? '本站三牌约定：结论与宜项取行动位，忌项取思考位。' : '') +
+    (d.drawMode === 'manual' ? '本次由你录入牌面与正逆位；系统未执行随机抽取。' : '本次为随机抽取。') +
+      '牌位及中文提示是本站现代原创练习。' +
+      (spread.id === 'action'
+        ? '本站三牌约定：结论与宜项取行动位，忌项取思考位。'
+        : `本站牌阵约定：结论与宜项取${spread.positions[spread.conclusionIndex].label}位，忌项取${spread.avoidIndices.map((index) => spread.positions[index].label).join('、')}位。`) +
+      (spread.id === 'relationship' ? '牌面不代表对方真实想法，需要向当事人直接核实。' : '') +
+      (spread.id === 'two-path' ? '双方案不比较胜负，不给选择评分；各牌位用于列出应核实的资源与代价。' : '') +
       '未使用 Waite 的全部历史断语，逆位也不是经验证的负面事件预告。',
   );
 }
@@ -994,18 +1029,18 @@ function resultConclusion(toolId: string, d: Data): ReadingConclusion | undefine
     result = own(BAZI_CONCLUSIONS, monthGod === '偏官' ? '七杀' : monthGod);
   } else if (toolId === 'tarot') {
     const cards = arr(d.cards).map(obj);
+    const spread = getTarotSpread(d.spreadId, cards.length);
+    if (!spread) return undefined;
     const advice = cards.map((card) => {
       const known = own(TAROT_CONCLUSIONS, str(card.id));
       return known?.[card.reversed === true ? 'reversed' : 'upright'];
     });
     if (advice.some((entry) => !entry)) return undefined;
-    if (advice.length === 1) result = advice[0];
-    else if (advice.length === 3)
-      result = {
-        verdict: advice[2]!.verdict,
-        suitable: advice[2]!.suitable,
-        avoid: advice[1]!.avoid,
-      };
+    result = {
+      verdict: advice[spread.conclusionIndex]!.verdict,
+      suitable: advice[spread.conclusionIndex]!.suitable,
+      avoid: [...new Set(spread.avoidIndices.flatMap((index) => advice[index]!.avoid))].slice(0, 8),
+    };
   }
   // Return independent arrays: changing a displayed/saved reading must not mutate later readings.
   return result

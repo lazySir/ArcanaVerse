@@ -6,9 +6,10 @@ import { calculateBazi, calculateCalendar, type BaziInput } from './chinese';
 import { DAILY_THEMES } from './daily';
 import { analyzeHexagram, TRIGRAMS } from './divination';
 import { explainResult, READING_FOCUSES, type Reading, type ReadingFocus } from './interpretation';
-import { TAROT_DECK, type DrawnCard } from './western';
+import type { DrawnCard } from './western';
+import { getTarotSpread, resolveTarotCards, type TarotSpreadId } from './tarot-spreads';
 
-export const METHOD_DAILY_VERSION = 'method-daily-2026.12.12-v1';
+export const METHOD_DAILY_VERSION = 'method-daily-2026.12.12-v2';
 
 export type DailyMethod = 'bazi' | 'tarot' | 'meihua';
 export type MethodDailyReading = {
@@ -26,7 +27,16 @@ export type MethodDailyReading = {
   reading: Reading;
 };
 export type DailyBaziInput = Pick<BaziInput, 'date' | 'time' | 'gender' | 'daySect'>;
-export type DailyTarotInput = { question: string; focus: ReadingFocus; cards: DrawnCard[] };
+export type DailyTarotInput = {
+  question: string;
+  focus: ReadingFocus;
+  cards: DrawnCard[];
+  spreadId?: TarotSpreadId;
+  drawMode?: 'random' | 'manual';
+  allowReversed?: boolean;
+  optionA?: string;
+  optionB?: string;
+};
 export type DailyMeihuaInput = { question: string; upperSeed: number; lowerSeed: number };
 
 function checkDate(date: string) {
@@ -285,27 +295,48 @@ export function tarotDaily(date: string, input: DailyTarotInput): MethodDailyRea
   checkDate(date);
   const question = questionText(input.question);
   if (!READING_FOCUSES.some((focus) => focus.id === input.focus)) throw new Error('请选择本次关注的方面。');
-  if (
-    !Array.isArray(input.cards) ||
-    ![1, 3].includes(input.cards.length) ||
-    input.cards.some(
-      (card) =>
-        !card || typeof card.reversed !== 'boolean' || !TAROT_DECK.some((known) => known.id === card.id),
-    ) ||
-    new Set(input.cards.map((card) => card.id)).size !== input.cards.length
-  )
-    throw new Error('请提供本次实际抽取的1张或3张不同牌，并保留正逆位。');
-  const cards = input.cards.map((card) => ({
-    ...TAROT_DECK.find((known) => known.id === card.id)!,
-    reversed: card.reversed,
-  }));
-  const raw = { kind: 'tarot', date, question, focus: input.focus, cards };
+  const spread = getTarotSpread(input.spreadId, Array.isArray(input.cards) ? input.cards.length : 0);
+  if (!spread) throw new Error('请提供与所选牌阵数量一致的实际牌面。');
+  const drawMode = input.drawMode === undefined ? 'random' : input.drawMode;
+  if (!['random', 'manual'].includes(drawMode)) throw new Error('请选择随机抽牌或手动录入。');
+  const allowReversed = input.allowReversed === undefined ? true : input.allowReversed;
+  const cards = resolveTarotCards(input.cards, spread.id, allowReversed);
+  let options: { a: string; b: string } | undefined;
+  if (spread.id === 'two-path') {
+    if (
+      ![input.optionA, input.optionB].every(
+        (option) => typeof option === 'string' && option.trim().length > 0 && option.length <= 80,
+      )
+    )
+      throw new Error('请分别填写1至80字的方案A和方案B。');
+    options = { a: input.optionA!.trim(), b: input.optionB!.trim() };
+  } else if (input.optionA !== undefined || input.optionB !== undefined) {
+    throw new Error('只有双方案探索需要填写两个方案。');
+  }
+  const raw = {
+    kind: 'tarot',
+    date,
+    question,
+    focus: input.focus,
+    cards,
+    spreadId: spread.id,
+    drawMode,
+    allowReversed,
+    spread: {
+      id: spread.id,
+      label: spread.label,
+      description: spread.description,
+      positions: spread.positions,
+    },
+    ...(options ? { options } : {}),
+  };
   const reading = readResult('tarot', raw);
   const boundary =
     '本次日期是提问范围，塔罗不按日期或生辰排盘；结论只来自本次实际牌面与正逆位。问题和关注角度用于组织阅读，不自动解析问题全文。' +
     reading.boundary;
   const evidence = [
     `本次提问范围：${date}（东八区公历日）；问题：${question}`,
+    `牌阵：${spread.label}；来源：${drawMode === 'manual' ? '手动录入' : '随机抽取'}；${allowReversed ? '允许逆位' : '仅正位'}。`,
     ...reading.items.flatMap((item) => item.evidence),
   ];
   return finish(
@@ -315,7 +346,7 @@ export function tarotDaily(date: string, input: DailyTarotInput): MethodDailyRea
     reading,
     evidence,
     boundary,
-    `${date} · ${cards.length}张牌 · ${READING_FOCUSES.find((focus) => focus.id === input.focus)!.label}`,
+    `${date} · ${spread.label} · ${cards.length}张牌 · ${drawMode === 'manual' ? '手动录入' : '随机抽取'} · ${READING_FOCUSES.find((focus) => focus.id === input.focus)!.label}`,
   );
 }
 

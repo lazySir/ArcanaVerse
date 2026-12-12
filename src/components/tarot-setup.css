@@ -1,0 +1,160 @@
+.tarot-setup {
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0c140e66;
+}
+.tarot-setup legend {
+  padding: 0 7px;
+  color: var(--gold);
+  font-size: 13px;
+}
+.tarot-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.tarot-setup .field {
+  min-width: 0;
+}
+.tarot-setup .field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.tarot-setup-description {
+  margin: 0 0 12px;
+  color: #b6c3ae;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.tarot-position-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 16px;
+  list-style: none;
+  counter-reset: tarot-position;
+}
+.tarot-position-guide li {
+  counter-increment: tarot-position;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: #c9d3c1;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.tarot-position-guide li::before {
+  content: counter(tarot-position) ' · ';
+  color: var(--gold);
+}
+.tarot-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  min-height: 44px;
+  color: #c9d3c1;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tarot-setup .tarot-check input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--gold);
+}
+.tarot-manual-cards {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+.tarot-manual-cards > p {
+  color: #b6c3ae;
+  font-size: 12px;
+  line-height: 1.9;
+  margin: 0;
+}
+.tarot-manual-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  gap: 0 12px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.tarot-manual-row > small {
+  grid-column: 1 / -1;
+  color: #a8b79f;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.tarot-result-context {
+  color: #b8c5af;
+  font-size: 12px;
+  line-height: 1.9;
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+.tarot-result-context p {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin: 0;
+}
+.tarot-result-context strong {
+  color: var(--gold);
+  font-weight: 500;
+}
+.tarot-result-context dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.tarot-result-context dl > div {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.tarot-result-context dt {
+  color: var(--gold);
+}
+.tarot-result-context dd {
+  margin: 5px 0 0;
+  color: #d0dac8;
+  font-size: 14px;
+}
+.tarot-setup :is(input, select):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .tarot-setup {
+    padding: 15px 12px;
+  }
+  .tarot-setup-grid,
+  .tarot-result-context dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .tarot-result-context dl {
+    gap: 8px;
+  }
+  .tarot-manual-row {
+    grid-template-columns: minmax(0, 1fr) 80px;
+    gap: 0 8px;
+  }
+  .tarot-setup .field :is(input, select) {
+    font-size: 16px;
+  }
+}

@@ -10,6 +10,7 @@ import { TAROT_DECK, MINERALS, SEFIROT, RUNES, planetaryChart, findAspects, life
 import { expressionNumber } from './numerology';
 import { cycleEntry, annualCorrespondence } from './foundations';
 import { ZHOUYI } from '../data/zhouyi';
+import { getTarotSpread } from './tarot-spreads';
 
 describe('source-bound local readings', () => {
   it('gives all 64 real hexagrams distinct text-grounded themes', () => {
@@ -261,6 +262,60 @@ describe('source-bound local readings', () => {
 });
 
 describe('plain-language conclusions and suitable/avoid guidance', () => {
+  it('reads actual declared relationship positions without guessing another person’s thoughts', () => {
+    const cards = TAROT_DECK.slice(0, 3).map((card) => ({ ...card, reversed: false }));
+    const reading = explainResult('tarot', {
+      cards,
+      spreadId: 'relationship',
+      drawMode: 'manual',
+      allowReversed: true,
+    })!;
+    expect(reading.items.slice(0, 3).map((entry) => entry.evidence[1])).toEqual([
+      '位置：我的表达',
+      '位置：需要核实',
+      '位置：沟通行动',
+    ]);
+    expect(reading.items[1].explanation).toContain('不代表对方的真实想法');
+    expect(reading.summary).toContain('关系沟通');
+    expect(reading.boundary).toContain('沟通行动');
+  });
+
+  it('combines both declared cautions and the common next step in a five-card comparison', () => {
+    const cards = [0, 18, 19, 12, 1].map((index) => ({ ...TAROT_DECK[index], reversed: false }));
+    const reading = explainResult('tarot', {
+      cards,
+      spreadId: 'two-path',
+      options: { a: '先写方案', b: '先开讨论会' },
+    })!;
+    const advice = (index: number) => explainResult('tarot', { cards: [cards[index]] })!.conclusion!;
+    expect(reading.conclusion?.verdict).toBe(advice(4).verdict);
+    expect(reading.conclusion?.suitable).toEqual(advice(4).suitable);
+    expect(reading.conclusion?.avoid).toEqual([...new Set([...advice(1).avoid, ...advice(3).avoid])]);
+    expect(reading.items[0].evidence).toContain('方案A：先写方案');
+    expect(reading.items[2].evidence).toContain('方案B：先开讨论会');
+    expect(reading.boundary).toContain('不比较胜负');
+    expect(reading.items.slice(0, 5).map((entry) => entry.title.split('：')[0])).toEqual(
+      getTarotSpread('two-path')!.positions.map((position) => position.label),
+    );
+  });
+
+  it('rejects unknown layouts, conflicting metadata and duplicate real cards', () => {
+    const cards = TAROT_DECK.slice(0, 3).map((card) => ({ ...card, reversed: false }));
+    expect(explainResult('tarot', { cards, spreadId: 'missing' })).toBeNull();
+    expect(explainResult('tarot', { cards, spreadId: 'single' })).toBeNull();
+    expect(explainResult('tarot', { cards: [cards[0], cards[0], cards[2]] })).toBeNull();
+    expect(explainResult('tarot', { cards, drawMode: 'unknown' })).toBeNull();
+    expect(
+      explainResult('tarot', { cards: [{ ...cards[0], reversed: true }], allowReversed: false }),
+    ).toBeNull();
+    expect(
+      explainResult('tarot', {
+        cards: [...cards, ...TAROT_DECK.slice(3, 5)],
+        spreadId: 'two-path',
+        options: { a: '', b: 'B' },
+      }),
+    ).toBeNull();
+  });
   it('gives every real hexagram its own conclusion while preserving classical evidence', () => {
     const conclusions = new Set<string>();
     for (let bits = 0; bits < 64; bits++) {
@@ -371,6 +426,6 @@ describe('plain-language conclusions and suitable/avoid guidance', () => {
     first.conclusion!.suitable.push('临时改动');
     first.conclusion!.avoid.length = 0;
     expect(explainResult('tarot', { cards })?.conclusion).toEqual(saved.conclusion);
-    expect(first.version).toBe('arcanaverse-reading-2026-12-12-focus-fortune-v2');
+    expect(first.version).toBe('arcanaverse-reading-2026-12-12-tarot-spreads-v3');
   });
 });

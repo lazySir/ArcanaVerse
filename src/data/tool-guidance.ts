@@ -208,9 +208,9 @@ export const toolGuidance: Record<ToolId, ToolGuidance> = {
     mode: 'reflection',
     purposes: ['reflection', 'tradition'],
     requiresBirthData: false,
-    inputs: '选择单牌或三牌及是否使用逆位；探索主题选填。',
-    outcome: '从 78 张牌中随机抽取的牌与象征性提问。',
-    use: '把触动你的牌意转为一个可以核实或尝试的问题，记录自己的理解。',
+    inputs: '选择单牌、三牌行动、关系沟通或五牌双方案牌阵；可随机抽牌或录入实体牌，并选择是否使用逆位。',
+    outcome: '78 张牌的实际牌面、对应牌位与行动提示；双方案保留各自资源和需核实的部分。',
+    use: '按每个牌位阅读，把牌意转为一个可以核实或尝试的问题；双方案不自动评分或替你决定。',
     boundary: '抽牌是随机的思考练习，不揭示他人隐秘想法，也不提供未来概率。',
   },
   numerology: {

@@ -4,11 +4,80 @@ import { analyzeHexagram, meihua } from './divination';
 import { explainResult } from './interpretation';
 import { TAROT_DECK } from './western';
 import { baziDaily, meihuaDaily, tarotDaily } from './method-daily';
+import { TAROT_SPREADS } from './tarot-spreads';
 
 const birth = { date: '2000-01-07', time: '04:00', gender: 'male' as const, daySect: 2 as const };
 const card = (id: string, reversed = false) => ({ ...TAROT_DECK.find((item) => item.id === id)!, reversed });
 
 describe('method-selected daily readings', () => {
+  it('keeps the actual declared spread, source, direction settings and option inputs in the result', () => {
+    for (const spread of TAROT_SPREADS) {
+      const input = {
+        question: '今天怎样安排更合适？',
+        focus: 'work' as const,
+        spreadId: spread.id,
+        drawMode: 'manual' as const,
+        allowReversed: false,
+        cards: TAROT_DECK.slice(0, spread.positions.length).map((known) => ({ ...known, reversed: false })),
+        ...(spread.id === 'two-path' ? { optionA: '  先写计划  ', optionB: '先讨论' } : {}),
+      };
+      const result = tarotDaily('2026-12-12', input);
+      expect(result.raw).toMatchObject({
+        spreadId: spread.id,
+        drawMode: 'manual',
+        allowReversed: false,
+        spread: { id: spread.id, positions: spread.positions },
+      });
+      expect(result.reading.items.filter((item) => item.id.startsWith('card-'))).toHaveLength(
+        spread.positions.length,
+      );
+      expect(result.boundary).toContain('系统未执行随机抽取');
+      expect(result.contextLabel).toContain(spread.label);
+      expect(result.evidence.join(' ')).toContain('手动录入');
+      expect(result.raw.options).toEqual(
+        spread.id === 'two-path' ? { a: '先写计划', b: '先讨论' } : undefined,
+      );
+      expect(result.version).toBe('method-daily-2026.12.12-v2');
+    }
+  });
+
+  it('rejects unsupported spreads, card counts, options, sources and reversal settings before generating advice', () => {
+    const base = { question: '今天如何？', focus: 'work' as const, cards: [card('major-19')] };
+    for (const change of [
+      { spreadId: 'unknown' },
+      { spreadId: 'action' },
+      { drawMode: 'inferred' },
+      { allowReversed: 'true' },
+      { allowReversed: false, cards: [card('major-19', true)] },
+      { optionA: '额外方案' },
+      { spreadId: 'two-path', cards: TAROT_DECK.slice(0, 5).map((known) => ({ ...known, reversed: false })) },
+      {
+        spreadId: 'two-path',
+        optionA: 'A'.repeat(81),
+        optionB: 'B',
+        cards: TAROT_DECK.slice(0, 5).map((known) => ({ ...known, reversed: false })),
+      },
+    ])
+      expect(() => tarotDaily('2026-12-12', { ...base, ...change } as never)).toThrow();
+  });
+
+  it('does not share saved spread positions or options with another daily result', () => {
+    const input = {
+      question: '今天怎么做？',
+      focus: 'work' as const,
+      spreadId: 'two-path' as const,
+      optionA: '先做A',
+      optionB: '先做B',
+      cards: TAROT_DECK.slice(0, 5).map((known) => ({ ...known, reversed: false })),
+    };
+    const first = tarotDaily('2026-12-12', input);
+    (first.raw.spread as { positions: { label: string }[] }).positions[0].label = '篡改';
+    (first.raw.options as { a: string }).a = '篡改';
+    const second = tarotDaily('2026-12-12', input);
+    expect((second.raw.spread as { positions: { label: string }[] }).positions[0].label).toBe('A可用资源');
+    expect(second.raw.options).toEqual({ a: '先做A', b: '先做B' });
+    expect(second.reading.items[0].evidence).toContain('方案A：先做A');
+  });
   it('derives bazi from the complete birth input and the selected calendar day', () => {
     const result = baziDaily('2026-12-12', birth);
     const natal = calculateBazi(birth);

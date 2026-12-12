@@ -351,6 +351,11 @@
   text-align: left;
   color: #c2c4b6;
 }
+.west-tarot-card .west-position-prompt {
+  color: #a9b89f;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 .west-tool .tag {
   display: inline-flex;
   font-size: 10px;

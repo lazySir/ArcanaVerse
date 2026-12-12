@@ -200,6 +200,18 @@
   font-size: 12px;
   line-height: 1.7;
 }
+.dm-cards.dm-cards-single {
+  grid-template-columns: minmax(0, 350px);
+  justify-content: center;
+}
+.dm-cards.dm-cards-five {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dm-cards .dm-position-prompt {
+  color: #9dac94;
+  font-size: 11px;
+  line-height: 1.8;
+}
 .daily-method-result > h3 {
   font: 500 clamp(23px, 2.5vw, 30px)/1.6 var(--serif);
   color: var(--gold-bright);
@@ -384,7 +396,9 @@
     gap: 18px;
     padding: 9px;
   }
-  .dm-cards {
+  .dm-cards,
+  .dm-cards.dm-cards-single,
+  .dm-cards.dm-cards-five {
     grid-template-columns: 1fr;
   }
   .dm-cards > div {
@@ -394,7 +408,7 @@
     text-align: left;
   }
   .dm-cards .dm-card-symbol {
-    grid-row: 1 / 4;
+    grid-row: 1 / 5;
     grid-column: 1;
   }
   .dm-cards > div > :not(.dm-card-symbol) {

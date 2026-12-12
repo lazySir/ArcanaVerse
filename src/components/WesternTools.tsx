@@ -10,14 +10,13 @@ import {
   findAspects,
   siderealChart,
   moonMansion,
-  drawTarot,
   lifePath,
   drawRunes,
   rollAstrologyDice,
   SEFIROT,
   MINERALS,
 } from '../engine/western';
-import type { Aspect, Chart, DrawnCard, Rune } from '../engine/western';
+import type { Aspect, Chart, Rune } from '../engine/western';
 import { chartHouses, lahiriAyanamsa, vimshottariTimeline } from '../engine/western-advanced';
 import type { Houses, HouseSystem } from '../engine/western-advanced';
 import { CoordinateFields, HouseResults, DashaResults } from './western-advanced';
@@ -31,6 +30,13 @@ import './western.css';
 import ResultReading, { withResultReading } from './ResultReading';
 import { READING_FOCUSES } from '../engine/interpretation';
 import type { ReadingFocus } from '../engine/interpretation';
+import TarotSetup, {
+  createTarotSetup,
+  prepareTarotInput,
+  storedTarotPositions,
+  TarotResultContext,
+  tarotSubmitLabel,
+} from './TarotSetup';
 
 type Props = { tool: string; onSave: (title: string, data: unknown) => boolean };
 type Save = Props['onSave'];
@@ -94,8 +100,12 @@ function withProvenance(data: unknown) {
     if (value.mode === 'vedic')
       sources.push('https://vedic-astro.s3.amazonaws.com/books/bhrihat_parasara_hora_shastra.pdf');
   } else if ('cards' in value) {
-    engine = 'Web Crypto getRandomValues';
-    method = '78张RWS结构；拒绝采样；单次不重复；独立随机逆位；原创反思提示';
+    engine =
+      value.drawMode === 'manual' ? '用户录入实体牌 + ArcanaVerse 牌面核验' : 'Web Crypto getRandomValues';
+    method =
+      value.drawMode === 'manual'
+        ? '78张RWS结构；按实际牌位录入与正逆位核验；单次不重复；原创反思提示'
+        : '78张RWS结构；拒绝采样；单次不重复；按本次约定随机逆位或仅正位；原创反思提示';
     sources = [LINK.tarot, LINK.tarotMuseum];
   } else if ('runes' in value) {
     engine = 'Web Crypto getRandomValues';
@@ -772,24 +782,26 @@ function AstrologyTool({ tool, onSave }: Props) {
 
 function TarotTool({ onSave }: { onSave: Save }) {
   const [question, setQuestion] = useState(''),
-    [focus, setFocus] = useState<ReadingFocus | ''>(''),
-    [count, setCount] = useState(3),
-    [reversed, setReversed] = useState(true);
-  const [result, setResult] = useState<{
-      question: string;
-      cards: DrawnCard[];
-      reversed: boolean;
-      drawnAt: string;
-    } | null>(null),
+    [focus, setFocus] = useState<ReadingFocus | ''>('');
+  const [setup, setSetup] = useState(createTarotSetup);
+  const [result, setResult] = useState<
+      | (ReturnType<typeof prepareTarotInput> & {
+          question: string;
+          focus?: ReadingFocus;
+          drawnAt: string;
+        })
+      | null
+    >(null),
     [error, setError] = useState('');
-  const positions = result?.cards.length === 1 ? ['当下的提示'] : ['当下的处境', '值得留意', '可尝试的行动'];
+  const count = setup.selections.length;
+  const positions = result ? storedTarotPositions(result, result.cards.length) : [];
   function draw(e: FormEvent) {
     e.preventDefault();
     try {
       setResult({
+        ...prepareTarotInput(setup),
         question: question.trim(),
-        cards: drawTarot(count, reversed),
-        reversed,
+        ...(focus ? { focus } : {}),
         drawnAt: new Date().toISOString(),
       });
       setError('');
@@ -800,9 +812,16 @@ function TarotTool({ onSave }: { onSave: Save }) {
   return (
     <section className="tool-panel west-tool">
       <Heading eyebrow="A MOMENT FOR REFLECTION" title="让一张牌，打开一个角度">
-        从78张牌中随机抽取。带着一个开放的问题，看看此刻你会注意到什么。
+        带着一个开放的问题选择牌阵，随机抽牌或录入自己的实体牌，再按牌位阅读。
       </Heading>
-      <form className="tool-form" onSubmit={draw}>
+      <form
+        className="tool-form"
+        onSubmit={draw}
+        onChange={() => {
+          setResult(null);
+          setError('');
+        }}
+      >
         <label className="field">
           你想探索的问题 <span className="muted">（可选）</span>
           <textarea
@@ -824,26 +843,15 @@ function TarotTool({ onSave }: { onSave: Save }) {
             ))}
           </select>
         </label>
-        <div className="west-inline-fields">
-          <label className="field">
-            牌阵
-            <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
-              <option value={1}>单张 · 当下的提示</option>
-              <option value={3}>三张 · 处境、留意、行动</option>
-            </select>
-          </label>
-          <label className="west-check">
-            <input type="checkbox" checked={reversed} onChange={(e) => setReversed(e.target.checked)} />
-            包含逆位
-          </label>
-          <button className="button primary" type="submit">
-            <Sparkles size={16} />
-            {result ? '重新洗牌与抽取' : '静心，抽取牌面'}
-          </button>
-        </div>
+        <TarotSetup value={setup} onChange={setSetup} />
+        <button className="button primary" type="submit">
+          <Sparkles size={16} />
+          {result && setup.drawMode === 'random' ? '重新洗牌与抽取' : tarotSubmitLabel(setup)}
+        </button>
         <ErrorNotice error={error} />
       </form>
-      {result && <ResultReading toolId="tarot" data={{ ...result, ...(focus ? { focus } : {}) }} />}
+      {result && <TarotResultContext data={result} />}
+      {result && <ResultReading toolId="tarot" data={result} />}
       <div
         className={`west-card-spread ${result?.cards.length === 1 || (!result && count === 1) ? 'single' : ''}`}
         aria-live="polite"
@@ -855,7 +863,7 @@ function TarotTool({ onSave }: { onSave: Save }) {
                 key={`${result.drawnAt}-${card.id}`}
                 style={{ '--reveal-delay': `${i * 100}ms` } as CSSProperties}
               >
-                <span className="eyebrow">{positions[i]}</span>
+                <span className="eyebrow">{positions[i]?.label}</span>
                 <div className={`west-card-face ${card.reversed ? 'is-reversed' : ''}`} aria-hidden="true">
                   <div className="west-card-orbit" />
                   <span>{card.symbol}</span>
@@ -867,6 +875,7 @@ function TarotTool({ onSave }: { onSave: Save }) {
                   {card.reversed ? '逆位 · 向内观察' : '正位'} · {card.keyword}
                 </span>
                 <p>{card.prompt}</p>
+                {positions[i]?.prompt && <p className="west-position-prompt">{positions[i].prompt}</p>}
                 {card.reversed && (
                   <p className="muted west-small">
                     也可以问：这一主题是否被压抑、过度强调，或需要换一种表达？
@@ -887,13 +896,13 @@ function TarotTool({ onSave }: { onSave: Save }) {
           {result.question && <p className="muted">你当时的问题：{result.question}</p>}
           <SaveButton
             title={`塔罗 · ${result.cards.map((c) => c.name).join('、')}`}
-            data={{ ...result, ...(focus ? { focus } : {}) }}
+            data={result}
             onSave={onSave}
           />
         </div>
       )}
       <p className="notice">
-        采用Rider–Waite–Smith的78张牌结构；提示语为原创反思练习。使用浏览器安全随机数，每次抽取不重复。逆位是本练习的可选读法，不表示坏事。
+        采用Rider–Waite–Smith的78张牌结构，牌位与提示语为本站原创练习。系统抽牌使用浏览器安全随机数，实体牌由你录入；同组牌不重复。逆位是可选读法，不表示坏事。
       </p>
       <Sources>
         <SourceLink href={LINK.tarot}>Waite原著</SourceLink>

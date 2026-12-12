@@ -7,15 +7,21 @@ import type { Gender } from '../engine/chinese';
 import { dateInDailyZone } from '../engine/daily';
 import { READING_FOCUSES } from '../engine/interpretation';
 import type { ReadingFocus } from '../engine/interpretation';
-import { drawTarot } from '../engine/western';
 import type { DrawnCard } from '../engine/western';
 import ResultReading from './ResultReading';
 import { SnapshotView } from './SnapshotView';
+import TarotSetup, {
+  createTarotSetup,
+  prepareTarotInput,
+  storedTarotPositions,
+  TarotResultContext,
+  tarotSubmitLabel,
+} from './TarotSetup';
 import './daily-method.css';
 
 const methods = [
   { id: 'bazi', label: '八字看今日', hint: '用出生年月日时排四柱，再看当天干支。' },
-  { id: 'tarot', label: '塔罗问今日', hint: '带着今天的问题，抽三张牌看当前处境。' },
+  { id: 'tarot', label: '塔罗问今日', hint: '带着今天的问题，选牌阵抽牌或录入实体牌。' },
   { id: 'meihua', label: '梅花看今日', hint: '围绕今天的一件事，报两个数起卦。' },
 ] as const;
 
@@ -47,18 +53,25 @@ function ActualCalculation({ reading }: { reading: MethodDailyReading }) {
   }
   if (reading.method === 'tarot') {
     const cards = Array.isArray(raw.cards) ? (raw.cards as DrawnCard[]) : [];
+    const positions = storedTarotPositions(raw, cards.length);
     return (
-      <div className="dm-actual dm-cards" aria-label="本次实际抽到的牌">
+      <div
+        className={`dm-actual dm-cards ${cards.length === 1 ? 'dm-cards-single' : cards.length === 5 ? 'dm-cards-five' : ''}`}
+        aria-label="本次实际抽到的牌"
+      >
         {cards.map((card, index) => (
           <div key={card.id} data-card-id={card.id}>
             <span>
-              第{index + 1}张 · {card.reversed ? '逆位' : '正位'}
+              第{index + 1}张 · {positions[index]?.label} · {card.reversed ? '逆位' : '正位'}
             </span>
             <span className="dm-card-symbol" aria-hidden="true">
               {card.symbol}
             </span>
             <strong>{card.name}</strong>
             <small>{card.keyword}</small>
+            {positions[index]?.prompt && (
+              <small className="dm-position-prompt">{positions[index].prompt}</small>
+            )}
           </div>
         ))}
       </div>
@@ -113,6 +126,7 @@ export function DailyMethodResult({
           {reading.raw.question}
         </p>
       )}
+      {reading.method === 'tarot' && <TarotResultContext data={reading.raw} />}
       <ActualCalculation reading={reading} />
       <h3>{reading.title}</h3>
       <p className="dm-verdict">{reading.verdict}</p>
@@ -181,6 +195,7 @@ export default function DailyMethodForm({
   const [daySect, setDaySect] = useState<1 | 2>(2);
   const [tarotQuestion, setTarotQuestion] = useState('');
   const [focus, setFocus] = useState<ReadingFocus>('work');
+  const [tarotSetup, setTarotSetup] = useState(createTarotSetup);
   const [meihuaQuestion, setMeihuaQuestion] = useState('');
   const [upperSeed, setUpperSeed] = useState('');
   const [lowerSeed, setLowerSeed] = useState('');
@@ -205,7 +220,7 @@ export default function DailyMethodForm({
         result = baziDaily(date, { date: birthDate, time, gender, daySect });
       } else if (method === 'tarot') {
         if (!tarotQuestion.trim()) throw new Error('先写下今天想问的事，再抽牌。');
-        result = tarotDaily(date, { question: tarotQuestion, focus, cards: drawTarot(3, true) });
+        result = tarotDaily(date, { question: tarotQuestion, focus, ...prepareTarotInput(tarotSetup) });
       } else {
         result = meihuaDaily(date, {
           question: meihuaQuestion,
@@ -363,11 +378,18 @@ export default function DailyMethodForm({
                   ))}
                 </select>
               </label>
+              <TarotSetup
+                value={tarotSetup}
+                onChange={(value) => {
+                  invalidate();
+                  setTarotSetup(value);
+                }}
+              />
               <p className="dm-form-note">
-                从78张牌中随机抽三张，含正逆位。所选日期是问题的时间范围；解读根据实际牌面与所选方面组织，问题原文会保留。
+                所选日期是问题的时间范围；解读根据实际牌面、牌位与所选方面组织，问题原文会保留。关系牌阵用于沟通练习，双方案牌阵不替你判定输赢。
               </p>
               <button className="button primary" type="submit">
-                抽三张牌，看今日 <Sparkles size={16} aria-hidden="true" />
+                {tarotSubmitLabel(tarotSetup, true)} <Sparkles size={16} aria-hidden="true" />
               </button>
             </>
           )}

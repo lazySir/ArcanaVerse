@@ -84,11 +84,8 @@ test('tarot reading stays tied to the drawn cards and the original question', as
   await expect(reading).toContainText('不会自动理解问题全文');
   await expect(reading.locator('.rr-verdict')).toBeVisible();
   await expect(reading.getByRole('group', { name: '本次宜忌' })).toBeVisible();
-  const first = await reading.innerText();
   const cardNames = await page.locator('.west-tarot-card.revealed h3').allTextContents();
   for (const name of cardNames) await expect(reading).toContainText(name);
-  await form.locator('textarea').fill('后来编辑的不同问题');
-  expect(await reading.innerText()).toBe(first);
   await page.getByRole('button', { name: '收藏这次探索', exact: true }).click();
   const saved = await page.evaluate(
     () => JSON.parse(localStorage.getItem('arcanaverse.records.v1') || '[]')[0],
@@ -97,25 +94,30 @@ test('tarot reading stays tied to the drawn cards and the original question', as
   expect(saved.data.reading.toolId).toBe('tarot');
   expect(saved.data.reading.items.length).toBeGreaterThan(0);
   expect(saved.data.reading.conclusion.avoid.length).toBeGreaterThan(0);
+  await form.locator('textarea').fill('后来编辑的不同问题');
+  await expect(reading).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '收藏这次探索', exact: true })).toHaveCount(0);
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('arcanaverse.records.v1') || '[]')[0]),
+  ).toEqual(saved);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
-test('tarot focus lenses change the next step without redrawing and persist with the reading', async ({
-  page,
-}) => {
+test('tarot focus edits require a new submission and persist with that reading', async ({ page }) => {
   await page.goto('/#/workshop/tarot');
   const form = page.locator('.west-tool form');
   const focus = form.getByRole('combobox', { name: /生活角度/ });
   await focus.selectOption('relationships');
   await page.getByRole('button', { name: '静心，抽取牌面', exact: true }).click();
   const reading = page.getByRole('region', { name: '结果解读', exact: true });
-  const cardNames = await page.locator('.west-tarot-card.revealed h3').allTextContents();
   await expect(reading.locator('.rr-next li').first()).toContainText('具体请求');
   await expect(reading).toContainText('关系与沟通（由你选择）');
 
   await focus.selectOption('work');
+  await expect(reading).toHaveCount(0);
+  await expect(page.locator('.west-tarot-card.revealed')).toHaveCount(0);
+  await page.getByRole('button', { name: '静心，抽取牌面', exact: true }).click();
   await expect(reading.locator('.rr-next li').first()).toContainText('30分钟');
-  expect(await page.locator('.west-tarot-card.revealed h3').allTextContents()).toEqual(cardNames);
 
   await page.getByRole('button', { name: '收藏这次探索', exact: true }).click();
   const saved = await page.evaluate(

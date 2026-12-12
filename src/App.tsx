@@ -339,7 +339,7 @@ export default function App() {
           <a href="#/sources" className="sidebar-foot">
             <span>ARCANAVERSE</span>
             <span>
-              v1.6 <ArrowUpRight size={11} />
+              v1.7 <ArrowUpRight size={11} />
             </span>
           </a>
         </div>

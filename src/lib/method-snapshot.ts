@@ -1,5 +1,7 @@
 import type { MethodDailyReading } from '../engine/method-daily';
 import type { Reading } from '../engine/interpretation';
+import { getTarotSpread } from '../engine/tarot-spreads';
+import { TAROT_DECK } from '../engine/western';
 
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -26,6 +28,34 @@ function boundedTree(value: unknown): boolean {
     }
   }
   return true;
+}
+
+function tarotMetadata(raw: Record<string, unknown>, count: number): boolean {
+  const hasMetadata = ['spreadId', 'spread', 'drawMode', 'allowReversed', 'options'].some(
+    (key) => raw[key] !== undefined,
+  );
+  if (!hasMetadata) return [1, 3].includes(count);
+  const spread = getTarotSpread(raw.spreadId, count);
+  const snapshot = raw.spread;
+  if (
+    !spread ||
+    !text(raw.spreadId, 40) ||
+    !['random', 'manual'].includes(raw.drawMode as string) ||
+    typeof raw.allowReversed !== 'boolean' ||
+    !object(snapshot) ||
+    snapshot.id !== spread.id ||
+    !text(snapshot.label, 80) ||
+    !text(snapshot.description, 1000) ||
+    !Array.isArray(snapshot.positions) ||
+    snapshot.positions.length !== count ||
+    !snapshot.positions.every(
+      (position) => object(position) && text(position.label, 80) && text(position.prompt, 1000),
+    )
+  )
+    return false;
+  if (spread.id === 'two-path')
+    return object(raw.options) && text(raw.options.a, 80) && text(raw.options.b, 80);
+  return raw.options === undefined;
 }
 
 /** Validate fields used by the result renderer, without recalculating old symbols. */
@@ -55,12 +85,15 @@ function renderableRaw(raw: Record<string, unknown>, method: string, date: strin
       text(raw.question, 500) &&
       ['work', 'relationships', 'money', 'study'].includes(raw.focus as string) &&
       Array.isArray(raw.cards) &&
-      [1, 3].includes(raw.cards.length) &&
+      tarotMetadata(raw, raw.cards.length) &&
+      new Set(raw.cards.map((card) => (object(card) ? card.id : null))).size === raw.cards.length &&
       raw.cards.every(
         (card) =>
           object(card) &&
           ['id', 'name', 'symbol', 'keyword'].every((key) => text(card[key], 300)) &&
-          typeof card.reversed === 'boolean',
+          TAROT_DECK.some((known) => known.id === card.id) &&
+          typeof card.reversed === 'boolean' &&
+          (raw.allowReversed !== false || card.reversed === false),
       )
     );
   }

@@ -86,7 +86,7 @@ export const toolDefinitions: ToolDefinition[] = [
     description: '从一张牌开始，以图像、象征与问题开启自我对话。',
     category: 'western',
     symbol: 'tarot',
-    tags: ['78 张牌', '单牌 · 三牌'],
+    tags: ['78 张牌', '单牌 · 三牌 · 五牌', '实体牌录入'],
     entry: 'tarot',
     family: 'western',
   },

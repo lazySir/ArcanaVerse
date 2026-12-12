@@ -13,6 +13,54 @@ const tarot = () =>
   });
 
 describe('method daily snapshots', () => {
+  it('restores declared five-card layouts, input source, options and original position labels', () => {
+    const result = tarotDaily(date, {
+      question: '今天如何安排两种做法？',
+      focus: 'work',
+      spreadId: 'two-path',
+      drawMode: 'manual',
+      allowReversed: false,
+      optionA: '写一份计划',
+      optionB: '找同事讨论',
+      cards: TAROT_DECK.slice(0, 5).map((card) => ({ ...card, reversed: false })),
+    });
+    const spread = result.raw.spread as { positions: { label: string; prompt: string }[] };
+    spread.positions[0].label = '保存时的旧版牌位名称';
+    result.version = 'historical-tarot-layout';
+    const restored = parseDailyEntries(JSON.stringify([{ ...emptyDay(date), methodReading: result }]));
+    expect(restored[0].methodReading).toEqual(result);
+    expect(restored[0].methodReading!.raw.options).toEqual({ a: '写一份计划', b: '找同事讨论' });
+  });
+
+  it('keeps metadata-free legacy tarot snapshots and rejects conflicting or incomplete new metadata', () => {
+    const result = tarot();
+    const legacy = structuredClone(result);
+    for (const key of ['spreadId', 'spread', 'drawMode', 'allowReversed']) delete legacy.raw[key];
+    expect(parseMethodSnapshot(legacy)).toEqual(legacy);
+    for (const raw of [
+      { ...result.raw, spreadId: 'unknown' },
+      { ...result.raw, spreadId: 'action' },
+      { ...result.raw, drawMode: 'inferred' },
+      { ...result.raw, allowReversed: 'false' },
+      { ...result.raw, spread: undefined },
+      { ...result.raw, spread: { id: 'single', label: 'test', description: 'test', positions: [] } },
+      { ...result.raw, options: { a: 'a', b: 'b' } },
+    ])
+      expect(parseMethodSnapshot({ ...result, raw })).toBeNull();
+    const three = tarotDaily(date, {
+      question: '今天如何？',
+      focus: 'work',
+      spreadId: 'action',
+      cards: TAROT_DECK.slice(0, 3).map((card) => ({ ...card, reversed: false })),
+    });
+    const cards = three.raw.cards as { id: string; reversed: boolean }[];
+    cards[1].id = cards[0].id;
+    expect(parseMethodSnapshot(three)).toBeNull();
+    const reversed = tarot();
+    reversed.raw.allowReversed = false;
+    (reversed.raw.cards as { reversed: boolean }[])[0].reversed = true;
+    expect(parseMethodSnapshot(reversed)).toBeNull();
+  });
   it('round trips each method with its actual inputs and original result', () => {
     const results = [
       baziDaily(date, { date: '2000-01-07', time: '08:30', gender: 'female' }),
