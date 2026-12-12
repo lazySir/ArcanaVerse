@@ -61,4 +61,71 @@ describe('saved result readings', () => {
     expect(html).toContain('未按当前规则重新计算');
     expect(html).not.toContain('先读懂这次结果');
   });
+
+  it('renders the exact saved conclusion and keeps its original interpretation below it', () => {
+    const reading = {
+      ...saved,
+      conclusion: {
+        verdict: '保存时的结论：先把手头的事情收好。',
+        suitable: ['整理旧事', '联系熟人'],
+        avoid: ['冲动答应', '赶着定论'],
+      },
+    };
+    const html = renderToStaticMarkup(
+      createElement(ResultReading, { toolId: 'iching', data: null, savedReading: reading }),
+    );
+    expect(isSavedReading(reading, 'iching')).toBe(true);
+    expect(html).toContain('先说结论');
+    expect(html).toContain('aria-label="本次宜忌"');
+    expect(html).toContain('保存时的结论：先把手头的事情收好。');
+    for (const text of [...reading.conclusion.suitable, ...reading.conclusion.avoid]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain(saved.title);
+    expect(html).toContain(saved.summary);
+    expect(html).toContain(saved.items[0].explanation);
+    expect(html).toContain(saved.nextSteps[0]);
+    expect(html.indexOf(reading.conclusion.verdict)).toBeLessThan(html.indexOf(saved.title));
+  });
+
+  it('keeps older snapshots without adding a conclusion from the current rules', () => {
+    const html = renderToStaticMarkup(
+      createElement(ResultReading, { toolId: 'iching', data: null, savedReading: saved }),
+    );
+    expect(isSavedReading(saved, 'iching')).toBe(true);
+    expect(html).toContain('先读懂这次结果');
+    expect(html).not.toContain('先说结论');
+    expect(html).not.toContain('本次宜忌');
+  });
+
+  it('rejects malformed optional conclusions instead of rendering or replacing them', () => {
+    const conclusion = { verdict: '先收尾再行动。', suitable: ['收尾'], avoid: ['冲动'] };
+    const invalidConclusions: unknown[] = [
+      null,
+      undefined,
+      '先收尾',
+      [],
+      {},
+      { ...conclusion, verdict: '' },
+      { ...conclusion, verdict: '  ' },
+      { ...conclusion, verdict: 1 },
+      { ...conclusion, suitable: [] },
+      { ...conclusion, suitable: [''] },
+      { ...conclusion, suitable: ['  '] },
+      { ...conclusion, suitable: [null] },
+      { ...conclusion, suitable: '收尾' },
+      { ...conclusion, avoid: [] },
+      { ...conclusion, avoid: [''] },
+      { ...conclusion, avoid: [true] },
+    ];
+    for (const invalid of invalidConclusions) {
+      const reading = { ...saved, conclusion: invalid };
+      expect(isSavedReading(reading, 'iching')).toBe(false);
+      const html = renderToStaticMarkup(
+        createElement(ResultReading, { toolId: 'iching', data: {}, savedReading: reading }),
+      );
+      expect(html).toContain('保存的解读快照无法读取');
+      expect(html).not.toContain('先说结论');
+    }
+  });
 });

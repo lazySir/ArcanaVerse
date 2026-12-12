@@ -16,6 +16,8 @@ import FengshuiTools from './FengshuiTools';
 import { ZHOUYI } from '../data/zhouyi';
 import { FENGSHUI_SOURCES } from '../engine/fengshui';
 import ResultReading, { withResultReading } from './ResultReading';
+import { READING_FOCUSES } from '../engine/interpretation';
+import type { ReadingFocus } from '../engine/interpretation';
 
 type Props = { tool: string; onSave: (title: string, data: unknown) => boolean };
 const today = () => {
@@ -226,15 +228,20 @@ function ZhouyiText({ result }: { result: HexResult }) {
 function HexTool({ tool, onSave }: Props) {
   const [cast, setCast] = useState([7, 7, 7, 7, 7, 7]);
   const [date, setDate] = useState(today);
-  const [result, setResult] = useState<HexResult | null>(null);
+  const [result, setResult] = useState<(HexResult & { question: string; focus?: ReadingFocus }) | null>(null);
   const [error, setError] = useState('');
   const [method, setMethod] = useState('手动录入');
   const [question, setQuestion] = useState('');
+  const [focus, setFocus] = useState<ReadingFocus | ''>('');
   const [dirty, setDirty] = useState(false);
   const liuyao = tool === 'liuyao';
   function calculate(values = cast, mode = '手动录入') {
     try {
-      setResult(analyzeHexagram(values, date));
+      setResult({
+        ...analyzeHexagram(values, date),
+        question: question.trim(),
+        ...(focus ? { focus } : {}),
+      });
       setCast(values);
       setMethod(mode);
       setDirty(false);
@@ -254,6 +261,16 @@ function HexTool({ tool, onSave }: Props) {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="记录此刻想探索的主题"
             />
+          </Field>
+          <Field label="想从哪个生活角度看？（选填）">
+            <select value={focus} onChange={(e) => setFocus(e.target.value as ReadingFocus | '')}>
+              <option value="">综合阅读</option>
+              {READING_FOCUSES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="起卦公历日期" hint="以中国历法日期为输入，子正换日；纳甲六神据日干排列。">
             <input
@@ -334,7 +351,8 @@ function HexTool({ tool, onSave }: Props) {
               onClick={() =>
                 onSave(`${liuyao ? '六爻' : '易经'} · ${result.original.fullName}`, {
                   ...result,
-                  question,
+                  question: result.question,
+                  ...(result.focus ? { focus: result.focus } : {}),
                   method,
                   tool,
                 })

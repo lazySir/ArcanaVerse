@@ -43,6 +43,17 @@ export function isSavedReading(value: unknown, toolId: string): value is Reading
     return false;
 
   if (
+    'conclusion' in value &&
+    (!isObject(value.conclusion) ||
+      !isText(value.conclusion.verdict) ||
+      !isTextList(value.conclusion.suitable) ||
+      value.conclusion.suitable.length === 0 ||
+      !isTextList(value.conclusion.avoid) ||
+      value.conclusion.avoid.length === 0)
+  )
+    return false;
+
+  if (
     !value.sources.every(
       (source) =>
         isObject(source) &&
@@ -103,15 +114,38 @@ export default function ResultReading({
       <header className="rr-heading">
         <span className="rr-label">
           <Sparkles size={15} aria-hidden="true" />
-          先读懂这次结果
+          {reading.conclusion ? '先说结论' : '先读懂这次结果'}
         </span>
+        {reading.conclusion && (
+          <div className="rr-conclusion">
+            <p className="rr-verdict">{reading.conclusion.verdict}</p>
+            <div className="rr-dos" role="group" aria-label="本次宜忌">
+              <div className="rr-do">
+                <strong>宜</strong>
+                <ul>
+                  {reading.conclusion.suitable.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rr-dont">
+                <strong>忌</strong>
+                <ul>
+                  {reading.conclusion.avoid.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
         <h3>{reading.title}</h3>
         <p className="rr-summary">{reading.summary}</p>
         {question && (
           <p className="rr-question">
             <strong>你带来的问题</strong>
             <span>{question}</span>
-            <small>下面的规则化提示根据盘面或牌面生成，不会自动理解问题全文。</small>
+            <small>下面的规则化提示根据盘面或牌面与所选关注角度生成；不会自动理解问题全文。</small>
           </p>
         )}
       </header>

@@ -75,6 +75,7 @@
 .today-personal,
 .today-card-section,
 .today-journal,
+.today-weekly,
 .today-history {
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -118,6 +119,30 @@
   flex-wrap: wrap;
   gap: 9px;
   margin: 22px 0 14px;
+}
+.today-action-details {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.today-action-details > summary {
+  min-height: 40px;
+  color: var(--gold);
+  font-size: 14px;
+  line-height: 1.8;
+  cursor: pointer;
+}
+.today-action-details > summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.today-saved-context p {
+  margin: 0 0 8px;
+}
+.today-saved-context summary {
+  min-height: 34px;
+  cursor: pointer;
+  color: var(--gold);
 }
 .today-theme-label span {
   font-size: 12px;
@@ -356,6 +381,56 @@
   flex-wrap: wrap;
   margin: 10px 0 15px;
 }
+.today-journal-wrap {
+  min-width: 0;
+}
+.today-method-snapshot,
+.today-legacy-card {
+  margin: 16px 0 21px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0d1510;
+  min-width: 0;
+}
+.today-method-snapshot > summary,
+.today-legacy-card > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.today-method-snapshot > summary::after,
+.today-legacy-card > summary::after {
+  content: '+';
+  margin-left: auto;
+}
+.today-method-snapshot[open] > summary::after,
+.today-legacy-card[open] > summary::after {
+  content: '−';
+}
+.today-method-snapshot > summary:focus-visible,
+.today-legacy-card > summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.today-method-snapshot .daily-method-result {
+  margin-top: 14px;
+  padding-top: 18px;
+}
+.today-legacy-profile {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 17px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.9;
+}
 .today-history-list {
   list-style: none;
   padding: 0;
@@ -372,6 +447,95 @@
   align-items: center;
   border-top: 1px solid var(--line);
   padding: 10px 0;
+}
+.today-weekly {
+  border: 1px solid #839b7755;
+  border-radius: 11px;
+  background: linear-gradient(120deg, #839b770d, #131b16 55%);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.today-weekly-prompt {
+  margin: 0 0 17px;
+  color: #d6dfd0;
+  line-height: 1.8;
+}
+.today-weekly .today-section-head h2 small {
+  display: block;
+  white-space: nowrap;
+  margin: 5px 0 0;
+}
+.today-weekly-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 17px 0;
+}
+.today-weekly-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0e1510;
+}
+.today-weekly-stats strong {
+  font-size: 22px;
+  color: var(--gold);
+  font-weight: 500;
+}
+.today-weekly-stats span,
+.today-weekly-focus {
+  color: #b4c0ae;
+  font-size: 12px;
+}
+.today-weekly-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  line-height: 1.8;
+}
+.today-weekly-focus span {
+  color: #d7c28e;
+  border: 1px solid #cfb57d40;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.today-weekly-list {
+  list-style: none;
+  padding: 0;
+  margin: 15px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+.today-weekly-list li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: start;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.today-weekly-list strong {
+  color: var(--gold);
+  font-weight: 500;
+}
+.today-weekly-list span {
+  color: #c2cdbd;
+  overflow-wrap: anywhere;
+}
+.today-weekly-list small {
+  grid-column: 2;
+  color: #9eae98;
+}
+.today-weekly-empty p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
 }
 .today-history-open {
   display: grid;
@@ -490,6 +654,7 @@
   .today-personal,
   .today-card-section,
   .today-journal,
+  .today-weekly,
   .today-history {
     padding: 20px 17px;
   }
@@ -516,8 +681,27 @@
     grid-template-columns: 1fr;
     gap: 5px;
   }
+  .today-weekly-stats {
+    gap: 7px;
+  }
+  .today-weekly-stats > div {
+    padding: 10px 8px;
+  }
+  .today-weekly-stats strong {
+    font-size: 19px;
+  }
+  .today-weekly-stats span {
+    font-size: 11px;
+  }
+  .today-weekly-list {
+    grid-template-columns: 1fr;
+  }
   .today-journal-actions .button {
     width: 100%;
+  }
+  .today-method-snapshot,
+  .today-legacy-card {
+    padding: 12px;
   }
   .today-reason summary {
     min-height: 44px;

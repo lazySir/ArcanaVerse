@@ -1,19 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Check,
-  ChevronRight,
-  Download,
-  Sparkles,
-  Sun,
-  Trash2,
-} from 'lucide-react';
-import type { FormEvent } from 'react';
-import { DAILY_FOCUSES, DAILY_VERSION, dailyInsight, dateInDailyZone } from '../engine/daily';
-import type { DailyFocus } from '../engine/daily';
-import { drawTarot, TAROT_DECK } from '../engine/western';
+import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Download, Sun, Trash2 } from 'lucide-react';
+import { DAILY_VERSION, dailyInsight, dateInDailyZone } from '../engine/daily';
+import { READING_FOCUSES } from '../engine/interpretation';
+import type { MethodDailyReading } from '../engine/method-daily';
+import { TAROT_DECK } from '../engine/western';
+import { weeklyReview } from '../lib/daily-review';
 import {
   DAILY_DRAFT_KEY,
   DAILY_ENTRIES_KEY,
@@ -27,6 +18,7 @@ import {
 import type { DayEntry } from '../lib/daily';
 import { downloadJson } from '../lib/storage';
 import ResultReading from './ResultReading';
+import DailyMethodForm, { DailyMethodResult } from './DailyMethodForm';
 import './today.css';
 
 let memoryDrafts: DayEntry[] = [];
@@ -69,20 +61,34 @@ export default function TodayPage() {
   const [today, setToday] = useState(() => dateInDailyZone());
   const [date, setDate] = useState(today);
   const [birthDate, setBirthDate] = useState(initial.birthDate);
-  const [birthInput, setBirthInput] = useState(initial.birthDate || '');
-  const [focus, setFocus] = useState<DailyFocus>('work');
+  const [currentReading, setCurrentReading] = useState<{ date: string; reading: MethodDailyReading } | null>(
+    null,
+  );
   const [entries, setEntries] = useState(initial.entries);
   const [drafts, setDrafts] = useState(initial.drafts);
   const [error, setError] = useState(initial.error);
   const [status, setStatus] = useState('');
   const [deleting, setDeleting] = useState('');
-  const [profileOpen, setProfileOpen] = useState(false);
-  const insight = useMemo(() => dailyInsight(date, birthDate), [date, birthDate]);
+  const insight = useMemo(() => dailyInsight(date), [date]);
   const entry =
     drafts.find((item) => item.date === date) || entries.find((item) => item.date === date) || emptyDay(date);
   const card = TAROT_DECK.find((item) => item.id === entry.cardId);
-  const personal = insight.personal;
+  const activeReading = currentReading?.date === date ? currentReading.reading : null;
+  const savedEntry = entries.find((item) => item.date === date);
+  const priorReading = activeReading ? undefined : entry.methodReading;
   const isToday = date === today;
+  const week = useMemo(() => weeklyReview(entries, date, today), [entries, date, today]);
+
+  function openReflection(day: string) {
+    setCurrentReading(null);
+    setDate(day);
+    requestAnimationFrame(() => {
+      document.getElementById('daily-reflection')?.focus({ preventScroll: true });
+      document
+        .getElementById('daily-journal-heading')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
 
   useEffect(() => {
     let previous = dateInDailyZone();
@@ -92,6 +98,7 @@ export default function TodayPage() {
       const old = previous;
       previous = current;
       setToday(current);
+      setCurrentReading((value) => (value?.date === old ? null : value));
       setDate((value) => (value === old ? current : value));
     };
     const timer = window.setInterval(tick, 30_000);
@@ -104,7 +111,7 @@ export default function TodayPage() {
     };
   }, []);
 
-  function updateEntry(patch: Partial<Pick<DayEntry, 'action' | 'reflection' | 'cardId'>>) {
+  function updateEntry(patch: Partial<Pick<DayEntry, 'action' | 'reflection' | 'cardId' | 'methodReading'>>) {
     let current = entry;
     try {
       const latest = parseDailyEntries(localStorage.getItem(DAILY_DRAFT_KEY)).find(
@@ -127,7 +134,9 @@ export default function TodayPage() {
         ...latest.filter((item) => !memoryDrafts.some((current) => current.date === item.date)),
       ];
       if (merged.length > 60) throw new Error('草稿已达60天。');
-      localStorage.setItem(DAILY_DRAFT_KEY, JSON.stringify(merged));
+      const serialized = JSON.stringify(merged);
+      if (serialized.length > 500_000) throw new Error('草稿内容超过读取上限。');
+      localStorage.setItem(DAILY_DRAFT_KEY, serialized);
       setDrafts(merged);
       memoryDrafts = [];
       memoryDraftsPersisted = true;
@@ -139,19 +148,15 @@ export default function TodayPage() {
   function saveDay() {
     try {
       const latest = parseDailyEntries(localStorage.getItem(DAILY_ENTRIES_KEY));
+      const latestDrafts = parseDailyEntries(localStorage.getItem(DAILY_DRAFT_KEY));
+      const current =
+        memoryDrafts.find((item) => item.date === date) ||
+        latestDrafts.find((item) => item.date === date) ||
+        entry;
       const next = upsertDay(latest, {
-        ...entry,
+        ...current,
         updatedAt: new Date().toISOString(),
-        reading: personal
-          ? {
-              version: DAILY_VERSION,
-              birthDate: personal.birthDate,
-              dayMaster: personal.dayMaster,
-              god: personal.god,
-              title: personal.theme.title,
-              focus,
-            }
-          : undefined,
+        methodReading: activeReading || latest.find((item) => item.date === date)?.methodReading,
       });
       localStorage.setItem(DAILY_ENTRIES_KEY, JSON.stringify(next));
       setEntries(next);
@@ -167,7 +172,9 @@ export default function TodayPage() {
             (item) => item.date !== date && !memoryDrafts.some((draft) => draft.date === item.date),
           ),
         ];
-        localStorage.setItem(DAILY_DRAFT_KEY, JSON.stringify(merged));
+        const serialized = JSON.stringify(merged);
+        if (serialized.length > 500_000) throw new Error('草稿内容超过读取上限。');
+        localStorage.setItem(DAILY_DRAFT_KEY, serialized);
         setDrafts(merged);
         memoryDrafts = [];
         memoryDraftsPersisted = true;
@@ -180,42 +187,17 @@ export default function TodayPage() {
       setError(`保存未成功。${failure instanceof Error ? failure.message : '请导出当前内容留存。'}`);
     }
   }
-  function applyBirth(event: FormEvent) {
-    event.preventDefault();
-    if (!validDailyDate(birthInput) || birthInput > today) {
-      setError('请填写1901年至今有效的出生日期。');
-      return;
-    }
-    setBirthDate(birthInput);
-    setProfileOpen(false);
-    try {
-      localStorage.setItem(DAILY_PROFILE_KEY, JSON.stringify({ birthDate: birthInput }));
-      setError('');
-      setStatus('出生日期已保存在此浏览器，流日主题已更新。');
-    } catch {
-      setError('主题已按你填写的日期计算，但资料未能保存；关闭页面后需要重新填写。');
-    }
-  }
-  function drawDailyCard() {
-    try {
-      const latestDraft = parseDailyEntries(localStorage.getItem(DAILY_DRAFT_KEY)).find(
-        (item) => item.date === date,
-      );
-      const latestSaved = parseDailyEntries(localStorage.getItem(DAILY_ENTRIES_KEY)).find(
-        (item) => item.date === date,
-      );
-      const cardId = entry.cardId || latestDraft?.cardId || latestSaved?.cardId || drawTarot(1, false)[0].id;
-      updateEntry({ cardId });
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '随机功能不可用，请使用HTTPS或本机预览。');
+  function changeMethodReading(reading: MethodDailyReading | null) {
+    setCurrentReading(reading ? { date, reading } : null);
+    if (reading || activeReading || entry.methodReading) {
+      updateEntry({ methodReading: reading || undefined });
     }
   }
   function forgetBirth() {
     try {
       localStorage.removeItem(DAILY_PROFILE_KEY);
       setBirthDate(undefined);
-      setBirthInput('');
-      setStatus('已删除本机出生日期，当前显示公共内容。');
+      setStatus('已删除旧版单独保留的出生日期。');
       setError('');
     } catch {
       setError('未能删除本机资料，请稍后重试。');
@@ -248,6 +230,7 @@ export default function TodayPage() {
       entries,
       drafts,
       current: entry,
+      methodReading: activeReading,
       raw,
     });
   }
@@ -256,9 +239,9 @@ export default function TodayPage() {
     <div className="today-page">
       <header className="today-heading">
         <div>
-          <span className="eyebrow">A LITTLE CLARITY FOR YOUR DAY</span>
+          <span className="eyebrow">A READING FOR YOUR DAY</span>
           <h1>{isToday ? '今日解读' : '日期解读'}</h1>
-          <p>看懂一个主题，带走一件今天能做的事。</p>
+          <p>选一种测算方式，填下资料，再看看今天宜什么、忌什么。</p>
         </div>
         <div className="today-date-control">
           <label htmlFor="daily-date">查看日期 · UTC+08:00</label>
@@ -270,13 +253,20 @@ export default function TodayPage() {
             value={date}
             onChange={(event) => {
               if (validDailyDate(event.target.value)) {
+                setCurrentReading(null);
                 setDate(event.target.value);
                 setStatus('');
               }
             }}
           />
           {!isToday && (
-            <button className="text-link" onClick={() => setDate(today)}>
+            <button
+              className="text-link"
+              onClick={() => {
+                setCurrentReading(null);
+                setDate(today);
+              }}
+            >
               回到今日
             </button>
           )}
@@ -313,178 +303,18 @@ export default function TodayPage() {
         </a>
       </section>
 
-      <section className="today-personal" aria-labelledby="daily-personal-heading">
-        <div className="today-section-head">
-          <div>
-            <span className="eyebrow">YOUR DAILY THEME</span>
-            <h2 id="daily-personal-heading">{personal ? '你的流日主题' : '给今天一个与你有关的切入点'}</h2>
-          </div>
-          <Sun size={25} />
-        </div>
-        {personal ? (
-          <>
-            <div className="today-theme-label">
-              <span>日干 {personal.dayMaster}</span>
-              <span>{insight.calendar.dayGanzhi}日</span>
-              <span>{personal.god}主题</span>
-            </div>
-            <h3 className="today-theme-title">{personal.theme.title}</h3>
-            <p className="today-meaning">{personal.theme.meaning}</p>
-            <div className="today-focus" role="group" aria-label="今天关注的方面">
-              {DAILY_FOCUSES.map((item) => (
-                <button key={item.id} aria-pressed={focus === item.id} onClick={() => setFocus(item.id)}>
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div className="today-action">
-              <span>可以试的一步</span>
-              <p>{personal.theme.actions[focus]}</p>
-              <button
-                className="text-link"
-                onClick={() => {
-                  updateEntry({ action: personal.theme.actions[focus] });
-                  document.getElementById('daily-action')?.focus();
-                }}
-              >
-                放进我的今日行动 <ArrowRight size={15} />
-              </button>
-            </div>
-            <p className="today-watch">
-              <strong>留意：</strong>
-              {personal.theme.watch}
-            </p>
-            <details className="today-reason">
-              <summary>为什么是这个主题？</summary>
-              <p>{personal.evidence}</p>
-              <p>
-                日干关系来自传统十神表；主题、关注点和行动由项目编辑，用来提示观察角度。单一流日关系不能代表完整八字或今天必然发生的事。
-              </p>
-              <p>
-                本页按东八区公历日期、00:00换日；只比较生日与所选日期的日干，不推定出生时辰。海外出生、夏令时或其他换日流派请先在时间工具核对。
-              </p>
-              <a href="https://6tail.cn/calendar/lunar.shishen.html" target="_blank" rel="noreferrer">
-                lunar 十神规则
-              </a>
-              <a href="https://zh.wikisource.org/wiki/三命通會" target="_blank" rel="noreferrer">
-                《三命通会》术语来源
-              </a>
-            </details>
-            <div className="today-profile-controls">
-              <button
-                className="text-link"
-                onClick={() => setProfileOpen(!profileOpen)}
-                aria-expanded={profileOpen}
-              >
-                修改出生日期
-              </button>
-              <button className="text-link" onClick={forgetBirth}>
-                <Trash2 size={14} />
-                删除当前出生档案
-              </button>
-            </div>
-            <p className="today-muted">
-              档案删除后停止个人计算；已保存回顾仍保留当时主题与日期依据，可在下方单独删除。
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="today-meaning">
-              填一个出生日期，就能看到生日干与今天干支之间的传统关系，以及工作、沟通和收支三个角度的具体提醒。资料只留在本机。
-            </p>
-            <p className="today-muted">不填写也可以看历法、抽今日一牌和记录一天的行动。</p>
-          </>
-        )}
-        {(!personal || profileOpen) && (
-          <form className="today-profile-form" onSubmit={applyBirth}>
-            <label className="field">
-              <span>出生日期 · 公历东八区</span>
-              <input
-                type="date"
-                required
-                min="1901-01-01"
-                max={today}
-                value={birthInput}
-                onChange={(event) => setBirthInput(event.target.value)}
-              />
-              <small>
-                本页以00:00换日。海外生辰可先用<a href="#/workshop/time">时间工具换算</a>，无需填写出生时刻。
-              </small>
-            </label>
-            <button className="button primary" type="submit">
-              生成我的流日解读 <ArrowRight size={16} />
-            </button>
-          </form>
-        )}
-      </section>
+      <DailyMethodForm
+        key={date}
+        date={date}
+        reading={activeReading}
+        onReadingChange={changeMethodReading}
+        onUseAction={(action) => {
+          updateEntry({ action });
+          document.getElementById('daily-action')?.focus();
+        }}
+      />
 
-      <div className="today-columns">
-        <section className="today-card-section" aria-labelledby="daily-card-heading">
-          <div className="today-section-head">
-            <div>
-              <span className="eyebrow">ONE CARD, ONE PERSPECTIVE</span>
-              <h2 id="daily-card-heading">{isToday ? '今日一牌' : '这一天的一牌'}</h2>
-            </div>
-            <Sparkles size={22} />
-          </div>
-          {card ? (
-            <>
-              <div className="today-tarot" data-card-id={card.id}>
-                <div className="today-tarot-symbol" aria-hidden="true">
-                  {card.symbol}
-                </div>
-                <span>{card.arcana === 'major' ? '大阿尔卡那' : '小阿尔卡那'} · 正位</span>
-                <h3>{card.name}</h3>
-                <p>{card.english}</p>
-              </div>
-              <p className="today-card-keyword">从「{card.keyword}」看今天</p>
-              <ResultReading
-                toolId="tarot"
-                data={{
-                  cards: [{ ...card, reversed: false }],
-                  question: '这一天可以留意什么？',
-                  drawnAt: entry.updatedAt,
-                }}
-              />
-              <button
-                className="text-link"
-                onClick={() => {
-                  updateEntry({ action: card.prompt });
-                  document.getElementById('daily-action')?.focus();
-                }}
-              >
-                把这个问题留在今日记录 <ArrowRight size={15} />
-              </button>
-              <p className="today-muted">
-                同一日期在此浏览器保留同一张牌，避免反复抽到想要的答案。清除网站数据后会重置。
-              </p>
-            </>
-          ) : (
-            <>
-              <div className="today-card-back" aria-hidden="true">
-                <Sparkles size={38} />
-              </div>
-              <p className="today-meaning">
-                抽一张牌，得到一个具体的观察角度。它与你的流日解读分别呈现，不混算成运势分数。
-              </p>
-              <button className="button primary" onClick={drawDailyCard}>
-                抽取这一天的一张牌
-              </button>
-            </>
-          )}
-          <details className="today-reason">
-            <summary>牌义与抽取依据</summary>
-            <p>
-              Web
-              Crypto从78张牌中等概率抽一张，只用正位；不是按生辰或日期推算。关键词与提问为本项目原创中文编辑，采用塔罗象征阅读方式，不代表事情将按牌面发生。
-            </p>
-            <a href="https://www.sacred-texts.com/tarot/pkt/" target="_blank" rel="noreferrer">
-              Waite《The Pictorial Key to the Tarot》
-            </a>
-            <a href="#/workshop/tarot">打开完整塔罗解读</a>
-          </details>
-        </section>
-
+      <div className="today-journal-wrap">
         <section className="today-journal" aria-labelledby="daily-journal-heading">
           <div className="today-section-head">
             <div>
@@ -493,12 +323,56 @@ export default function TodayPage() {
             </div>
             <BookOpen size={23} />
           </div>
-          <p className="today-muted">让主题落到现实：先写行动，之后回来记录实际发生了什么。</p>
+          <p className="today-muted">记下这次测算给你的提醒，之后回来写下实际发生了什么。</p>
           {entry.reading && (
-            <p className="today-saved-context">
-              保存时的主题：{entry.reading.title}（{entry.reading.god}，日干{entry.reading.dayMaster}
-              ；使用生日{entry.reading.birthDate}）。下次保存将按当前资料更新主题。
-            </p>
+            <div className="today-saved-context">
+              <p>
+                保存时的主题：{entry.reading.title}（{entry.reading.god}，日干{entry.reading.dayMaster}
+                ；使用生日{entry.reading.birthDate}）。这是旧版保存的主题，保留原文供回看。
+              </p>
+              {entry.reading.conclusion && (
+                <details>
+                  <summary>回看保存时的批语与宜忌</summary>
+                  <p>{entry.reading.conclusion.verdict}</p>
+                  <p>
+                    <strong>宜：</strong>
+                    {entry.reading.conclusion.suitable.join(' · ')}
+                  </p>
+                  <p>
+                    <strong>忌：</strong>
+                    {entry.reading.conclusion.avoid.join(' · ')}
+                  </p>
+                </details>
+              )}
+            </div>
+          )}
+          {savedEntry?.methodReading && (
+            <details className="today-method-snapshot today-saved-method">
+              <summary>回看已保存的测算</summary>
+              <p className="today-muted">保存于本机的原始测算快照；更改上方资料不会改写它。</p>
+              <DailyMethodResult reading={savedEntry.methodReading} snapshot />
+            </details>
+          )}
+          {priorReading && !savedEntry?.methodReading && (
+            <details className="today-method-snapshot today-draft-method">
+              <summary>回看此前测算快照</summary>
+              <p className="today-muted">这是此前暂存的结果。请确认原资料；重新测算后再保存为本次结果。</p>
+              <DailyMethodResult reading={priorReading} snapshot />
+            </details>
+          )}
+          {card && (
+            <details className="today-legacy-card">
+              <summary>查看旧版保存的每日一牌：{card.name}</summary>
+              <p className="today-muted">{date} 保存的一张正位牌，按旧版方式保留。</p>
+              <ResultReading
+                toolId="tarot"
+                data={{
+                  cards: [{ ...card, reversed: false }],
+                  question: '这一天可以留意什么？',
+                  drawnAt: entry.updatedAt,
+                }}
+              />
+            </details>
           )}
           <label className="field" htmlFor="daily-action">
             <span>我准备做的一件事</span>
@@ -534,7 +408,7 @@ export default function TodayPage() {
                   version: DAILY_VERSION,
                   timezone: 'Asia/Shanghai',
                   entry,
-                  personal,
+                  methodReading: activeReading || savedEntry?.methodReading || null,
                   card: card || null,
                 })
               }
@@ -548,6 +422,80 @@ export default function TodayPage() {
           </a>
         </section>
       </div>
+      <section className="today-weekly" aria-labelledby="daily-weekly-heading">
+        <div className="today-section-head">
+          <div>
+            <span className="eyebrow">A REVIEW BASED ON YOUR NOTES</span>
+            <h2 id="daily-weekly-heading">
+              本周回望{' '}
+              <small>
+                {week.startDate} — {week.endDate}
+              </small>
+            </h2>
+          </div>
+          <BookOpen size={23} />
+        </div>
+        <p className="today-weekly-prompt">{week.prompt}</p>
+        <div className="today-weekly-stats" aria-label="本周记录统计">
+          <div>
+            <strong>
+              {week.recordedDays}/{week.daysInPeriod}
+            </strong>
+            <span>天有记录</span>
+          </div>
+          <div>
+            <strong>{week.plannedActions}</strong>
+            <span>条行动</span>
+          </div>
+          <div>
+            <strong>{week.writtenReflections}</strong>
+            <span>条实际回顾</span>
+          </div>
+        </div>
+        {week.focusCounts.length > 0 && (
+          <p className="today-weekly-focus">
+            你保存记录时选择的角度：
+            {week.focusCounts.map((item) => {
+              const label = READING_FOCUSES.find((focusItem) => focusItem.id === item.focus)?.label;
+              return label ? (
+                <span key={item.focus}>
+                  {label} · {item.count}次
+                </span>
+              ) : null;
+            })}
+          </p>
+        )}
+        {week.entries.length > 0 ? (
+          <>
+            <ul className="today-weekly-list">
+              {week.entries.map((item) => (
+                <li key={item.date}>
+                  <strong>{item.date}</strong>
+                  <span>{item.action || '未填写行动'}</span>
+                  <small>{item.reflection ? '已有回顾' : '待补回顾'}</small>
+                </li>
+              ))}
+            </ul>
+            <button
+              className="button secondary compact"
+              onClick={() =>
+                openReflection(
+                  week.entries.find((item) => item.action && !item.reflection)?.date || week.entries[0].date,
+                )
+              }
+            >
+              打开一条记录继续回顾 <ArrowRight size={15} />
+            </button>
+          </>
+        ) : (
+          <div className="today-weekly-empty">
+            <p>保存过的行动与回顾会汇总在这里；只统计记录数量和你主动选择的角度，不会分析日记内容。</p>
+            <button className="button secondary compact" onClick={() => openReflection(week.endDate)}>
+              写下第一条记录 <ArrowRight size={15} />
+            </button>
+          </div>
+        )}
+      </section>
       <section className="today-history" aria-labelledby="daily-history-heading">
         <div className="today-section-head">
           <div>
@@ -571,13 +519,7 @@ export default function TodayPage() {
           <ul className="today-history-list">
             {entries.map((item) => (
               <li key={item.date}>
-                <button
-                  className="today-history-open"
-                  onClick={() => {
-                    setDate(item.date);
-                    document.querySelector('.today-heading')?.scrollIntoView({ behavior: 'instant' });
-                  }}
-                >
+                <button className="today-history-open" onClick={() => openReflection(item.date)}>
                   <strong>{item.date}</strong>
                   <span>{item.action || '未填写行动'}</span>
                   <small>{item.reflection ? '已填写回顾' : '待回顾'}</small>
@@ -605,10 +547,18 @@ export default function TodayPage() {
           </div>
         )}
       </section>
+      {birthDate && (
+        <p className="today-legacy-profile">
+          此浏览器还保留着旧版的单独生日资料；新测算以你本次填写的资料为准。
+          <button className="text-link" onClick={forgetBirth}>
+            删除旧版出生档案
+          </button>
+        </p>
+      )}
       <p className="today-footnote">
         <Sun size={15} />
         {DAILY_VERSION} ·
-        历法与个人日干关系在设备上计算，行动建议为编辑内容。日历时刻以所选日期东八区正午取值。
+        测算在设备上完成，资料仅保留在本机。传统象征解读供日常参考。历法以所选日期东八区正午取值。
         <a href="#/sources">查看来源</a>
       </p>
     </div>

@@ -18,6 +18,9 @@ test('saved hexagram readings keep the original title, items and version in reco
   const title = await original.locator('.rr-heading h3').innerText();
   const itemTitles = await original.locator('.rr-insight h4').allTextContents();
   const itemExplanations = await original.locator('.rr-insight > p').allTextContents();
+  const verdict = await original.locator('.rr-verdict').innerText();
+  const suitable = await original.locator('.rr-do li').allTextContents();
+  const avoid = await original.locator('.rr-dont li').allTextContents();
   await original.getByText('解读依据与适用范围', { exact: true }).click();
   const version = await original.locator('.rr-version').innerText();
   await page.getByRole('button', { name: '保存记录', exact: true }).click();
@@ -30,6 +33,9 @@ test('saved hexagram readings keep the original title, items and version in reco
   await expect(restored.locator('.rr-heading h3')).toHaveText(title);
   await expect(restored.locator('.rr-insight h4')).toHaveText(itemTitles);
   await expect(restored.locator('.rr-insight > p')).toHaveText(itemExplanations);
+  await expect(restored.locator('.rr-verdict')).toHaveText(verdict);
+  await expect(restored.locator('.rr-do li')).toHaveText(suitable);
+  await expect(restored.locator('.rr-dont li')).toHaveText(avoid);
   await restored.getByText('解读依据与适用范围', { exact: true }).click();
   await expect(restored.locator('.rr-version')).toHaveText(version);
   await expect(detail.locator('.snapshot-fields').first()).toContainText('乾为天');

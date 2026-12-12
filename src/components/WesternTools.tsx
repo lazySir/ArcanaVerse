@@ -29,6 +29,8 @@ import {
 } from '../engine/numerology';
 import './western.css';
 import ResultReading, { withResultReading } from './ResultReading';
+import { READING_FOCUSES } from '../engine/interpretation';
+import type { ReadingFocus } from '../engine/interpretation';
 
 type Props = { tool: string; onSave: (title: string, data: unknown) => boolean };
 type Save = Props['onSave'];
@@ -770,6 +772,7 @@ function AstrologyTool({ tool, onSave }: Props) {
 
 function TarotTool({ onSave }: { onSave: Save }) {
   const [question, setQuestion] = useState(''),
+    [focus, setFocus] = useState<ReadingFocus | ''>(''),
     [count, setCount] = useState(3),
     [reversed, setReversed] = useState(true);
   const [result, setResult] = useState<{
@@ -810,6 +813,17 @@ function TarotTool({ onSave }: { onSave: Save }) {
             rows={2}
           />
         </label>
+        <label className="field">
+          我想把牌义放在哪个生活角度？ <span className="muted">（可选）</span>
+          <select value={focus} onChange={(event) => setFocus(event.target.value as ReadingFocus | '')}>
+            <option value="">综合阅读</option>
+            {READING_FOCUSES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="west-inline-fields">
           <label className="field">
             牌阵
@@ -829,7 +843,7 @@ function TarotTool({ onSave }: { onSave: Save }) {
         </div>
         <ErrorNotice error={error} />
       </form>
-      {result && <ResultReading toolId="tarot" data={result} />}
+      {result && <ResultReading toolId="tarot" data={{ ...result, ...(focus ? { focus } : {}) }} />}
       <div
         className={`west-card-spread ${result?.cards.length === 1 || (!result && count === 1) ? 'single' : ''}`}
         aria-live="polite"
@@ -873,7 +887,7 @@ function TarotTool({ onSave }: { onSave: Save }) {
           {result.question && <p className="muted">你当时的问题：{result.question}</p>}
           <SaveButton
             title={`塔罗 · ${result.cards.map((c) => c.name).join('、')}`}
-            data={result}
+            data={{ ...result, ...(focus ? { focus } : {}) }}
             onSave={onSave}
           />
         </div>
@@ -1085,6 +1099,7 @@ function NumerologyTool({ onSave }: { onSave: Save }) {
 
 function DiceTool({ onSave }: { onSave: Save }) {
   const [question, setQuestion] = useState(''),
+    [focus, setFocus] = useState<ReadingFocus | ''>(''),
     [result, setResult] = useState<
       (ReturnType<typeof rollAstrologyDice> & { question: string; rolledAt: string }) | null
     >(null),
@@ -1113,6 +1128,17 @@ function DiceTool({ onSave }: { onSave: Save }) {
             placeholder="我想从哪个角度理解现在的处境？"
           />
         </label>
+        <label className="field">
+          我想把骰子放在哪个生活角度？ <span className="muted">（可选）</span>
+          <select value={focus} onChange={(event) => setFocus(event.target.value as ReadingFocus | '')}>
+            <option value="">综合阅读</option>
+            {READING_FOCUSES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <button className="button primary" type="submit">
           <RefreshCw size={16} />
           投掷三枚骰子
@@ -1133,14 +1159,18 @@ function DiceTool({ onSave }: { onSave: Save }) {
       </div>
       {result && (
         <div className="result-panel">
-          <ResultReading toolId="dice" data={result} />
+          <ResultReading toolId="dice" data={{ ...result, ...(focus ? { focus } : {}) }} />
           <h3>{result.theme}</h3>
           <p>
             在“{result.theme}”这一主题中，你看见了什么？把 {result.planet} 与 {result.sign}{' '}
             当作两个观察角度，写下一个可以在现实中验证的问题。
           </p>
           {result.question && <p className="muted">你当时的问题：{result.question}</p>}
-          <SaveButton title={`占星骰子 · ${result.planet} · ${result.sign}`} data={result} onSave={onSave} />
+          <SaveButton
+            title={'占星骰子 · ' + result.planet + ' · ' + result.sign}
+            data={{ ...result, ...(focus ? { focus } : {}) }}
+            onSave={onSave}
+          />
         </div>
       )}
       <p className="notice">

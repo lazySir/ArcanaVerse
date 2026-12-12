@@ -10,9 +10,23 @@ import {
 } from '../data/interpretation-content';
 import { TAROT_DECK, RUNES, NUMBER_PROMPTS, SEFIROT, MINERALS, HOUSE_THEMES } from './western';
 import { readHexagram } from './divination';
+import {
+  BAZI_CONCLUSIONS,
+  HEXAGRAM_CONCLUSIONS,
+  TAROT_CONCLUSIONS,
+  type ReadingConclusion,
+} from '../data/interpretation-conclusions';
 
-export const READING_VERSION = 'arcanaverse-reading-2026-12-12';
+export const READING_VERSION = 'arcanaverse-reading-2026-12-12-focus-fortune-v2';
+export type { ReadingConclusion } from '../data/interpretation-conclusions';
 export type ReadingSource = { id: string; title: string; url: string; scope: string };
+export const READING_FOCUSES = [
+  { id: 'work', label: '工作与学习' },
+  { id: 'relationships', label: '关系与沟通' },
+  { id: 'money', label: '收支与资源' },
+  { id: 'study', label: '学习与成长' },
+] as const;
+export type ReadingFocus = (typeof READING_FOCUSES)[number]['id'];
 export type ReadingItem = {
   id: string;
   title: string;
@@ -22,13 +36,14 @@ export type ReadingItem = {
 };
 export type ReadingContext = {
   question?: string;
-  focus?: 'general' | 'work' | 'relationships' | 'money' | 'study';
+  focus?: ReadingFocus;
 };
 export type Reading = {
   version: string;
   toolId: string;
   title: string;
   summary: string;
+  conclusion?: ReadingConclusion;
   items: ReadingItem[];
   nextSteps: string[];
   boundary: string;
@@ -548,7 +563,7 @@ function astrologyReading(toolId: string, d: Data): Reading | null {
 }
 function tarotReading(toolId: string, d: Data): Reading | null {
   const raw = arr(d.cards);
-  if (raw.length < 1 || raw.length > 3) return null;
+  if (![1, 3].includes(raw.length)) return null;
   const cards = raw.map(obj).map((c) => ({ raw: c, card: TAROT_DECK.find((t) => t.id === c.id) }));
   if (cards.some((x) => !x.card)) return null;
   const items = cards.map(({ raw, card }, i) => {
@@ -590,11 +605,13 @@ function tarotReading(toolId: string, d: Data): Reading | null {
       '把回答缩小成今天可完成的一步，稍后记录实际发生了什么；不因不喜欢结果而反复抽到满意为止。',
     ],
     ['waite'],
-    '本次为随机抽取，牌位及中文提示是本站现代原创练习。未使用 Waite 的全部历史断语，逆位也不是经验证的负面事件预告。',
+    '本次为随机抽取，牌位及中文提示是本站现代原创练习。' +
+      (cards.length === 3 ? '本站三牌约定：结论与宜项取行动位，忌项取思考位。' : '') +
+      '未使用 Waite 的全部历史断语，逆位也不是经验证的负面事件预告。',
   );
 }
 
-export function explainResult(toolId: string, data: unknown, _context: ReadingContext = {}): Reading | null {
+function explainBaseResult(toolId: string, data: unknown): Reading | null {
   const d = obj(data);
   if (!Object.keys(d).length) return null;
   if (['iching', 'liuyao', 'meihua'].includes(toolId)) return hexReading(toolId, d);
@@ -943,4 +960,82 @@ export function explainResult(toolId: string, data: unknown, _context: ReadingCo
     );
   }
   return null;
+}
+
+const FOCUS_GUIDANCE: Record<ReadingFocus, { label: string; action: string }> = {
+  work: {
+    label: '工作与学习',
+    action: '把这次主题缩成一个30分钟内可完成的小步骤，并写清怎样判断它完成了。',
+  },
+  relationships: {
+    label: '关系与沟通',
+    action: '把你在意的需要改写成一条具体请求，再留出空间听对方的实际想法。',
+  },
+  money: {
+    label: '收支与资源',
+    action: '先核实相关金额、期限和替代方案，再决定是否需要采取行动。',
+  },
+  study: {
+    label: '学习与成长',
+    action: '找一项可靠资料或真实例子，写下一条支持这个联想的证据和一条不符合的反例。',
+  },
+};
+
+function isReadingFocus(value: unknown): value is ReadingFocus {
+  return typeof value === 'string' && Object.hasOwn(FOCUS_GUIDANCE, value);
+}
+
+function resultConclusion(toolId: string, d: Data): ReadingConclusion | undefined {
+  let result: ReadingConclusion | undefined;
+  if (['iching', 'liuyao', 'meihua'].includes(toolId)) {
+    result = HEXAGRAM_CONCLUSIONS[(obj(d.original).number as number) - 1];
+  } else if (toolId === 'bazi') {
+    const monthGod = str(obj(arr(d.pillars)[1]).stemGod);
+    result = own(BAZI_CONCLUSIONS, monthGod === '偏官' ? '七杀' : monthGod);
+  } else if (toolId === 'tarot') {
+    const cards = arr(d.cards).map(obj);
+    const advice = cards.map((card) => {
+      const known = own(TAROT_CONCLUSIONS, str(card.id));
+      return known?.[card.reversed === true ? 'reversed' : 'upright'];
+    });
+    if (advice.some((entry) => !entry)) return undefined;
+    if (advice.length === 1) result = advice[0];
+    else if (advice.length === 3)
+      result = {
+        verdict: advice[2]!.verdict,
+        suitable: advice[2]!.suitable,
+        avoid: advice[1]!.avoid,
+      };
+  }
+  // Return independent arrays: changing a displayed/saved reading must not mutate later readings.
+  return result
+    ? { verdict: result.verdict, suitable: [...result.suitable], avoid: [...result.avoid] }
+    : undefined;
+}
+
+export function explainResult(toolId: string, data: unknown, context: ReadingContext = {}): Reading | null {
+  const d = obj(data);
+  const base = explainBaseResult(toolId, data);
+  if (!base) return null;
+  const conclusion = resultConclusion(toolId, d);
+  const reading: Reading = conclusion ? { ...base, conclusion } : base;
+  const focus = isReadingFocus(d.focus) ? d.focus : context.focus;
+  if (!focus || !['iching', 'liuyao', 'meihua', 'tarot', 'dice'].includes(toolId)) return reading;
+
+  const selected = FOCUS_GUIDANCE[focus];
+  return {
+    ...reading,
+    summary: reading.summary + '你选择以「' + selected.label + '」作为行动角度。',
+    items: [
+      ...reading.items,
+      item(
+        'user-focus',
+        '按你选择的「' + selected.label + '」聚焦',
+        '这个角度由你主动选择，只用来组织下一步提示；系统不会自动解析问题全文，也不会改变原始卦象、牌面或随机结果。',
+        ['关注角度：' + selected.label + '（由你选择）'],
+        'editorial',
+      ),
+    ],
+    nextSteps: [selected.action, ...reading.nextSteps].slice(0, 3),
+  };
 }

@@ -7,6 +7,8 @@ test('hexagram readings explain the actual cast and invalidate after changing a 
   const reading = page.getByRole('region', { name: '结果解读', exact: true });
   await expect(reading).toBeVisible();
   await expect(reading).toContainText('乾');
+  await expect(reading.locator('.rr-verdict')).toBeVisible();
+  await expect(reading.getByRole('group', { name: '本次宜忌' })).toBeVisible();
   await expect(reading.locator('.rr-next li').first()).toBeVisible();
   const originalReading = await reading.innerText();
   await page.getByRole('combobox', { name: '初爻 · 最下方', exact: true }).selectOption('9');
@@ -22,6 +24,7 @@ test('hexagram readings explain the actual cast and invalidate after changing a 
   );
   expect(snapshot.data.reading.toolId).toBe('iching');
   expect(snapshot.data.reading.version).toBeTruthy();
+  expect(snapshot.data.reading.conclusion.suitable.length).toBeGreaterThan(0);
   expect(snapshot.data.reading.items.some((item: { evidence: string[] }) => item.evidence.length > 0)).toBe(
     true,
   );
@@ -33,6 +36,7 @@ test('bazi readings use the generated birth chart and keep an interpretation sna
   await page.getByRole('button', { name: '生成命盘', exact: true }).click();
   const reading = page.locator('.result-reading');
   await expect(reading).toBeVisible();
+  await expect(reading.getByRole('group', { name: '本次宜忌' })).toBeVisible();
   await expect(reading.locator('.rr-evidence li').first()).toBeVisible();
   const first = await reading.innerText();
   await page.getByRole('button', { name: '保存此盘', exact: true }).click();
@@ -40,6 +44,7 @@ test('bazi readings use the generated birth chart and keep an interpretation sna
     () => JSON.parse(localStorage.getItem('arcanaverse.records.v1') || '[]')[0],
   );
   expect(saved.data.reading.toolId).toBe('bazi');
+  expect(saved.data.reading.conclusion.verdict).toBeTruthy();
   const date = page.locator('.chinese-tools input[type="date"]').first();
   await date.fill('2000-08-17');
   await expect(reading).toHaveCount(0);
@@ -77,6 +82,8 @@ test('tarot reading stays tied to the drawn cards and the original question', as
   await expect(reading).toContainText('你带来的问题');
   await expect(reading).toContainText('如何开始整理工作计划？');
   await expect(reading).toContainText('不会自动理解问题全文');
+  await expect(reading.locator('.rr-verdict')).toBeVisible();
+  await expect(reading.getByRole('group', { name: '本次宜忌' })).toBeVisible();
   const first = await reading.innerText();
   const cardNames = await page.locator('.west-tarot-card.revealed h3').allTextContents();
   for (const name of cardNames) await expect(reading).toContainText(name);
@@ -89,7 +96,52 @@ test('tarot reading stays tied to the drawn cards and the original question', as
   expect(saved.data.question).toBe('如何开始整理工作计划？');
   expect(saved.data.reading.toolId).toBe('tarot');
   expect(saved.data.reading.items.length).toBeGreaterThan(0);
+  expect(saved.data.reading.conclusion.avoid.length).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('tarot focus lenses change the next step without redrawing and persist with the reading', async ({
+  page,
+}) => {
+  await page.goto('/#/workshop/tarot');
+  const form = page.locator('.west-tool form');
+  const focus = form.getByRole('combobox', { name: /生活角度/ });
+  await focus.selectOption('relationships');
+  await page.getByRole('button', { name: '静心，抽取牌面', exact: true }).click();
+  const reading = page.getByRole('region', { name: '结果解读', exact: true });
+  const cardNames = await page.locator('.west-tarot-card.revealed h3').allTextContents();
+  await expect(reading.locator('.rr-next li').first()).toContainText('具体请求');
+  await expect(reading).toContainText('关系与沟通（由你选择）');
+
+  await focus.selectOption('work');
+  await expect(reading.locator('.rr-next li').first()).toContainText('30分钟');
+  expect(await page.locator('.west-tarot-card.revealed h3').allTextContents()).toEqual(cardNames);
+
+  await page.getByRole('button', { name: '收藏这次探索', exact: true }).click();
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('arcanaverse.records.v1') || '[]')[0],
+  );
+  expect(saved.data.focus).toBe('work');
+  expect(
+    saved.data.reading.items.find((item: { id: string }) => item.id === 'user-focus')?.evidence,
+  ).toContain('关注角度：工作与学习（由你选择）');
+});
+
+test('hexagram focus is tied to the calculated question and saved snapshot', async ({ page }) => {
+  await page.goto('/#/workshop/iching');
+  await page.getByLabel('占问记录（选填）').fill('如何安排本周的学习时间？');
+  await page.getByLabel('想从哪个生活角度看？（选填）').selectOption('study');
+  await page.getByRole('button', { name: '排出卦象', exact: true }).click();
+  const reading = page.getByRole('region', { name: '结果解读', exact: true });
+  await expect(reading).toContainText('如何安排本周的学习时间？');
+  await expect(reading.locator('.rr-next li').first()).toContainText('可靠资料');
+  await page.getByRole('button', { name: '保存记录', exact: true }).click();
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('arcanaverse.records.v1') || '[]')[0],
+  );
+  expect(saved.data.focus).toBe('study');
+  expect(saved.data.question).toBe('如何安排本周的学习时间？');
+  expect(saved.data.reading.items.find((item: { id: string }) => item.id === 'user-focus')).toBeTruthy();
 });
 
 test('ziwei reading introduces the real palace structure and changes with the chart', async ({ page }) => {

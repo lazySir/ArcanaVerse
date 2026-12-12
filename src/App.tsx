@@ -32,7 +32,12 @@ import { Astrolabe, Symbol } from './components/Symbol';
 import { SnapshotView } from './components/SnapshotView';
 import ToolFinder from './components/ToolFinder';
 import { ToolGuide } from './components/ToolGuide';
+import RecordImport from './components/RecordImport';
+import RecordFilters from './components/RecordFilters';
 import './components/today.css';
+import './components/records.css';
+import { filterRecords, recordQuestion } from './lib/record-search';
+import type { RecordFilters as RecordFilterValues } from './lib/record-search';
 import {
   BOOKMARK_KEY,
   createRecord,
@@ -91,6 +96,7 @@ function go(path: string) {
 }
 function shortDate(value: string) {
   return new Date(value).toLocaleString('zh-CN', {
+    timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -333,7 +339,7 @@ export default function App() {
           <a href="#/sources" className="sidebar-foot">
             <span>ARCANAVERSE</span>
             <span>
-              v1.3 <ArrowUpRight size={11} />
+              v1.6 <ArrowUpRight size={11} />
             </span>
           </a>
         </div>
@@ -418,6 +424,7 @@ export default function App() {
           ) : activePage === 'records' ? (
             <RecordsPage
               records={records}
+              updateRecords={setRecords}
               bookmarks={bookmarks}
               remove={removeRecord}
               toggleBookmark={toggleBookmark}
@@ -502,7 +509,7 @@ function Explore() {
           </p>
           <div className="hero-actions">
             <a className="button primary" href="#/today">
-              看看我的今日主题 <ArrowRight size={17} />
+              看看最近的运势 <ArrowRight size={17} />
             </a>
             <a className="text-link" href="#/decisions">
               整理一个现实决策 <ArrowUpRight size={15} />
@@ -531,8 +538,8 @@ function Explore() {
       <section className="home-today-entry" aria-label="每日使用入口">
         <div>
           <span className="eyebrow">YOUR DAY, IN PERSPECTIVE</span>
-          <h2>看懂今天，再决定怎么过。</h2>
-          <p>一份流日解读、一张今日牌，带走一个具体行动，晚上回来看看实际怎样。</p>
+          <h2>最近宜什么、忌什么，给你说几句。</h2>
+          <p>选一种测算方式，填入出生资料或当下的问题，再看看这次测算给你的今日判断与宜忌。</p>
         </div>
         <a className="button" href="#/today">
           打开今日解读 <Sun size={16} />
@@ -1021,11 +1028,13 @@ function Article({ entry, saved, toggle }: { entry: KnowledgeEntry; saved: boole
 
 function RecordsPage({
   records,
+  updateRecords,
   bookmarks,
   remove,
   toggleBookmark,
 }: {
   records: SavedRecord[];
+  updateRecords: (records: SavedRecord[]) => void;
   bookmarks: string[];
   remove: (id: string) => void;
   toggleBookmark: (id: string) => void;
@@ -1033,6 +1042,8 @@ function RecordsPage({
   const [tab, setTab] = useState('records'),
     [expanded, setExpanded] = useState(''),
     [pending, setPending] = useState('');
+  const [filters, setFilters] = useState<RecordFilterValues>({});
+  const visibleRecords = filterRecords(records, filters);
   const savedEntries = knowledgeEntries.filter((e) => bookmarks.includes(e.id));
   return (
     <div className="records-page page-in">
@@ -1078,6 +1089,12 @@ function RecordsPage({
           知识收藏 <span className="filter-number">{savedEntries.length}</span>
         </button>
       </div>
+      {tab === 'records' && (
+        <>
+          <RecordImport onChange={updateRecords} />
+          {records.length > 0 && <RecordFilters records={records} filters={filters} onChange={setFilters} />}
+        </>
+      )}
       {tab === 'knowledge' ? (
         savedEntries.length ? (
           <div className="knowledge-grid">
@@ -1088,10 +1105,11 @@ function RecordsPage({
         ) : (
           <EmptyCollection kind="knowledge" />
         )
-      ) : records.length ? (
+      ) : visibleRecords.length ? (
         <div className="record-list">
-          {records.map((record) => {
+          {visibleRecords.map((record) => {
             const tool = toolDefinitions.find((t) => t.id === record.tool);
+            const question = recordQuestion(record);
             return (
               <article className="record-card" key={record.id}>
                 <div className="record-head">
@@ -1101,7 +1119,7 @@ function RecordsPage({
                   <div>
                     <span className="eyebrow">{tool?.title || '探索记录'}</span>
                     <h3>{record.title}</h3>
-                    <p>{shortDate(record.createdAt)}</p>
+                    <p>{shortDate(record.createdAt)} · 东八区</p>
                   </div>
                   <div className="record-actions">
                     <button
@@ -1122,9 +1140,14 @@ function RecordsPage({
                     </button>
                   </div>
                 </div>
+                {question && (
+                  <p className="record-question">
+                    {question.length > 180 ? `${question.slice(0, 180)}…` : question}
+                  </p>
+                )}
                 {pending === record.id && (
                   <div className="delete-confirm" role="alert">
-                    <span>删除后无法从本机恢复这条记录。</span>
+                    <span>删除后可通过此前导出的备份恢复这条记录。</span>
                     <button
                       className="button danger compact"
                       onClick={() => {
@@ -1180,12 +1203,20 @@ function RecordsPage({
             );
           })}
         </div>
+      ) : records.length ? (
+        <div className="empty-state record-no-results">
+          <h2>没有找到符合条件的记录</h2>
+          <p>试试其他关键词、工具或日期范围，或清除条件查看全部探索记录。</p>
+          <button className="button secondary" onClick={() => setFilters({})}>
+            清除记录筛选
+          </button>
+        </div>
       ) : (
         <EmptyCollection kind="records" />
       )}
       <p className="storage-footnote">
         <ShieldCheck size={14} />
-        本机保留最近 200 条记录。更换设备、清除浏览器数据或使用无痕模式可能使记录丢失；重要记录请及时导出。
+        本机最多保留 200 条探索记录，可通过 JSON 备份导入恢复；筛选不影响全部导出。重要记录请及时导出留存。
       </p>
     </div>
   );

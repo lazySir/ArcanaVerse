@@ -160,6 +160,26 @@ describe('source-bound local readings', () => {
     expect(reading.summary).toContain('不自动代表过去、现在、未来');
     expect(reading.items.map((x) => x.evidence[1])).toEqual(['位置：观察', '位置：思考', '位置：行动']);
   });
+  it('organizes the same reading by a user-selected life context without interpreting free text', () => {
+    const cards = [{ ...TAROT_DECK[0], reversed: false }];
+    const general = explainResult('tarot', { cards, question: '用户自由填写的内容' })!;
+    const work = explainResult('tarot', {
+      cards,
+      question: '用户自由填写的内容',
+      focus: 'work',
+    })!;
+    const relationships = explainResult('tarot', { cards, focus: 'relationships' })!;
+
+    expect(general.items.some((entry) => entry.id === 'user-focus')).toBe(false);
+    expect(work.items.find((entry) => entry.id === 'user-focus')?.evidence).toContain(
+      '关注角度：工作与学习（由你选择）',
+    );
+    expect(work.nextSteps[0]).not.toBe(relationships.nextSteps[0]);
+    expect(work.items[0].evidence).toEqual(general.items[0].evidence);
+    expect(work.items[0].title).toBe(general.items[0].title);
+    expect(work.items.find((entry) => entry.id === 'user-focus')?.explanation).toContain('不会自动解析');
+    expect(explainResult('tarot', { cards, focus: 'not-a-focus' })).toEqual(general);
+  });
   it('can share all ten-god themes with daily guidance without prototype lookup', () => {
     for (const god of Object.keys(TEN_GOD_GUIDANCE))
       expect(tenGodGuidance(god)?.action.length).toBeGreaterThan(10);
@@ -237,5 +257,120 @@ describe('source-bound local readings', () => {
     expect(explainResult('unknown', { dayMaster: '甲' })).toBeNull();
     expect(explainResult('numerology', { value: NaN, steps: ['x'] })).toBeNull();
     expect(explainResult('foundations', { topic: 'elements' })).toBeNull();
+  });
+});
+
+describe('plain-language conclusions and suitable/avoid guidance', () => {
+  it('gives every real hexagram its own conclusion while preserving classical evidence', () => {
+    const conclusions = new Set<string>();
+    for (let bits = 0; bits < 64; bits++) {
+      const cast = Array.from({ length: 6 }, (_, i) => ((bits >> i) & 1 ? 7 : 8));
+      const data = analyzeHexagram(cast, '2026-12-12');
+      const reading = explainResult('iching', data)!;
+      expect(reading.conclusion?.suitable.length).toBeGreaterThan(0);
+      expect(reading.conclusion?.avoid.length).toBeGreaterThan(0);
+      expect(reading.items.flatMap((entry) => entry.evidence)).toContain(
+        ZHOUYI[data.original.number - 1].judgment,
+      );
+      conclusions.add(reading.conclusion!.verdict);
+    }
+    expect(conclusions.size).toBe(64);
+    const moving = analyzeHexagram([9, 7, 7, 7, 7, 7], '2026-12-12');
+    for (const tool of ['iching', 'liuyao', 'meihua']) {
+      const reading = explainResult(tool, moving)!;
+      expect(reading.conclusion?.suitable).toContain('主动沟通');
+      expect(reading.conclusion?.avoid).toContain('逞强包揽');
+      expect(reading.items.find((entry) => entry.id === 'changed')?.title).toContain('姤');
+      expect(reading.conclusion?.verdict).not.toMatch(/\d+天|必然|灾|破财/);
+    }
+    expect(explainResult('iching', analyzeHexagram([8, 8, 8, 8, 8, 8]))?.conclusion?.suitable).toContain(
+      '配合分工',
+    );
+  });
+
+  it('uses canonical tarot identity and distinguishes upright and reversed guidance for all 78 cards', () => {
+    const verdicts = new Set<string>();
+    for (const card of TAROT_DECK) {
+      const upright = explainResult('tarot', { cards: [{ id: card.id, reversed: false }] })!;
+      const reversed = explainResult('tarot', { cards: [{ id: card.id, reversed: true }] })!;
+      expect(upright.conclusion, card.id).toBeDefined();
+      expect(reversed.conclusion, card.id).toBeDefined();
+      expect(upright.conclusion?.verdict, card.id).not.toBe(reversed.conclusion?.verdict);
+      expect(upright.conclusion?.suitable.length, card.id).toBeGreaterThan(0);
+      expect(reversed.conclusion?.avoid.length, card.id).toBeGreaterThan(0);
+      expect(reversed.items[0].evidence).toContain('朝向：逆位');
+      expect(JSON.stringify([upright, reversed]), card.id).not.toMatch(/undefined|NaN/);
+      verdicts.add(upright.conclusion!.verdict);
+    }
+    expect(verdicts.size).toBe(78);
+    const sun = explainResult('tarot', {
+      cards: [{ id: 'major-19', name: '伪造牌名', keyword: '必定发财' }],
+    })!;
+    expect(sun.conclusion?.suitable).toContain('坦诚沟通');
+    expect(sun.conclusion?.avoid).toContain('过度承诺');
+    expect(JSON.stringify(sun)).not.toMatch(/伪造牌名|必定发财/);
+    const moon = explainResult('tarot', { cards: [{ id: 'major-18' }] })!;
+    expect(moon.conclusion?.avoid).toContain('过度揣测');
+    expect(explainResult('tarot', { cards: [{ id: 'major-1' }, { id: 'major-2' }] })).toBeNull();
+  });
+
+  it('draws three-card action from the action position and caution from the thought position', () => {
+    const cards = [
+      { id: 'major-0', reversed: false },
+      { id: 'major-18', reversed: true },
+      { id: 'major-19', reversed: false },
+    ];
+    const reading = explainResult('tarot', { cards, focus: 'relationships' })!;
+    const thought = explainResult('tarot', { cards: [cards[1]] })!;
+    const action = explainResult('tarot', { cards: [cards[2]] })!;
+    expect(reading.conclusion?.verdict).toBe(action.conclusion?.verdict);
+    expect(reading.conclusion?.suitable).toEqual(action.conclusion?.suitable);
+    expect(reading.conclusion?.avoid).toEqual(thought.conclusion?.avoid);
+    expect(reading.items.slice(0, 3).map((entry) => entry.evidence[1])).toEqual([
+      '位置：观察',
+      '位置：思考',
+      '位置：行动',
+    ]);
+    expect(reading.items.some((entry) => entry.id === 'user-focus')).toBe(true);
+    expect(reading.boundary).toContain('结论与宜项取行动位，忌项取思考位');
+    expect(reading.summary).toContain('不自动代表过去、现在、未来');
+    expect(
+      explainResult('tarot', { cards: JSON.parse(JSON.stringify(cards)), focus: 'relationships' }),
+    ).toEqual(reading);
+  });
+
+  it('keeps bazi conclusions tied to the real month ten-god and does not invent a current period', () => {
+    const chart = calculateBazi({ date: '2000-08-16', time: '04:00', gender: 'male' });
+    for (const god of Object.keys(TEN_GOD_GUIDANCE)) {
+      const data = {
+        ...chart,
+        pillars: chart.pillars.map((pillar, i) => (i === 1 ? { ...pillar, stemGod: god } : pillar)),
+      };
+      const reading = explainResult('bazi', data)!;
+      expect(reading.conclusion?.verdict).toContain('这张盘的做事提醒');
+      expect(reading.conclusion?.verdict).not.toMatch(/近期|这阵子|这段时间|这几天/);
+      expect(reading.conclusion?.suitable.length).toBeGreaterThan(0);
+      expect(reading.items.find((entry) => entry.id === 'ten-god')?.evidence).toContain(`月干十神：${god}`);
+    }
+    for (const god of ['', 'toString', '不存在']) {
+      const data = {
+        ...chart,
+        pillars: chart.pillars.map((pillar, i) => (i === 1 ? { ...pillar, stemGod: god } : pillar)),
+      };
+      expect(explainResult('bazi', data)).not.toHaveProperty('conclusion');
+    }
+  });
+
+  it('omits conclusions on other tools and keeps each returned reading independent', () => {
+    const dice = explainResult('dice', { planet: '太阳', sign: '白羊座', house: 1 });
+    expect(dice).not.toHaveProperty('conclusion');
+    const cards = [{ id: 'major-19', reversed: false }];
+    const first = explainResult('tarot', { cards })!;
+    const saved = JSON.parse(JSON.stringify(first));
+    expect(saved.conclusion).toEqual(first.conclusion);
+    first.conclusion!.suitable.push('临时改动');
+    first.conclusion!.avoid.length = 0;
+    expect(explainResult('tarot', { cards })?.conclusion).toEqual(saved.conclusion);
+    expect(first.version).toBe('arcanaverse-reading-2026-12-12-focus-fortune-v2');
   });
 });

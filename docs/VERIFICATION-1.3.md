@@ -28,4 +28,3 @@
 本次只在本地仓库交付代码、文档与静态压缩包；未推送远端或公开部署。复现命令：`npm ci`、`npm test`、`npm run build`，启动 `npm run preview -- --port 4174 --strictPort`，另行设置 `ARCANA_TEST_URL` 后运行 Playwright、布局及截图脚本；压缩包使用 `scripts/package-release.ps1` 并逐文件SHA-256核对。
 
 静态包：`.local/ArcanaVerse-web-1.3.0.zip`，27个文件，572057字节；SHA-256：`44CA3BA824324CF20F8818CF800775A120399C3C9E5AA707A16A1378682E74C8`。清单 `.local/release-package-1.3.0.json` 核对压缩包逐文件内容与当前 `dist/` 一致。
-

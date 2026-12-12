@@ -119,7 +119,13 @@
 
 ## 链接与数据核验记录
 
+1.5 补充核对（2026-12-12）：实际读取 TimePassages Mobile 官方功能页和 Astro Gold 官方备份帮助正文，均返回 HTTP 200。它们分别支持记录搜索与文件恢复的产品功能对照，详见 [MARKET-RESEARCH-1.5.md](MARKET-RESEARCH-1.5.md)。Labyrinthos 本次正文读取受阻，未据此增加新结论。以上来源不用于计算或解释规则，不改变知识目录的 55 项计数。
+
+1.6 补充核对（2026-12-12）：实际读取 Sanctuary 官方产品页，确认每日星座、问题场景与咨询分类入口；The Pattern 读取受限，Co–Star 可读正文不足以证明细节，不据此增加功能断言。本轮结论优先的改进主要依据用户明确反馈，批语与宜忌为项目原创编辑。详见 [MARKET-RESEARCH-1.6.md](MARKET-RESEARCH-1.6.md)，不改变计算来源与目录计数。
+
 1.3补充核对（2026-12-12）：规则化解释使用逐卦`zhouyi.ts`来源与修订号、《三命通会》术语、[lunar十神映射](https://6tail.cn/calendar/lunar.shishen.html)、iztro作者的[十二宫](https://docs.iztro.com/learn/palace)、[四化](https://docs.iztro.com/learn/mutagen)、[十四主星](https://docs.iztro.com/learn/major-star)，以及Waite Part III和Tetrabiblos相位章节。lunar与iztro上述正文均在本轮实际读取；产品用法与原典核对细目见[MARKET-RESEARCH-1.3.md](MARKET-RESEARCH-1.3.md)。新增解释内逐项携带来源、命中字段及版本；现代行动提示为项目原创，并不由文献引用证明个人预测有效。研究及解读专用引用不全部增设为知识目录条目，目录计数仍为55。
+
+1.4补充核对（2026-12-12）：同类产品公开功能对照见[MARKET-RESEARCH-1.4.md](MARKET-RESEARCH-1.4.md)，包括The Pattern、CHANI、Astro.com、Co-Star及中文产品和Labyrinthos的官方公开介绍。此类来源仅证明厂商公开列出的产品入口，不用于证明象征解释或算法的预测效果。新加的结构化关注角度与每周回顾是ArcanaVerse自有编辑功能，不声称来自厂商规则或具有心理／决策效果验证。
 
 - 使用网页搜索及原始页面阅读核对以上来源名称、内容范围和机构身份；逐项发起链接检查。部分机构对自动请求有限制：美国国会图书馆、Sefaria和Smithsonian返回403，Project Gutenberg间歇返回503；已通过网页搜索结果核实对应书目或馆藏存在。Astrodienst的Chart types入口有防机器人中间页；相应官方页面内容可由搜索索引核对。这些情况不应误写成“所有页面都可无障碍自动抓取”。
 - 其余批量检查中的页面返回200；已检查标题，避免把不存在的维基条目或无关重定向视为来源。香港天文台“今夕是何年？”另以网页检索核对。

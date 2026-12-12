@@ -1,4 +1,6 @@
 import { TAROT_DECK } from '../engine/western';
+import type { MethodDailyReading } from '../engine/method-daily';
+import { parseMethodSnapshot } from './method-snapshot';
 
 export const DAILY_PROFILE_KEY = 'arcanaverse.daily-profile.v1';
 export const DAILY_ENTRIES_KEY = 'arcanaverse.daily-entries.v1';
@@ -9,6 +11,7 @@ export type DayEntry = {
   action: string;
   reflection: string;
   updatedAt: string;
+  methodReading?: MethodDailyReading;
   reading?: {
     version: string;
     birthDate: string;
@@ -16,8 +19,21 @@ export type DayEntry = {
     god: string;
     title: string;
     focus: string;
+    conclusion?: {
+      verdict: string;
+      suitable: string[];
+      avoid: string[];
+    };
   };
 };
+function isConclusionList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length >= 1 &&
+    value.length <= 8 &&
+    value.every((item) => typeof item === 'string' && item.trim().length > 0 && item.length <= 80)
+  );
+}
 
 export function validDailyDate(date: unknown): date is string {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
@@ -48,6 +64,9 @@ export function emptyDay(date: string): DayEntry {
 export function parseDayEntry(value: unknown): DayEntry | null {
   if (!value || typeof value !== 'object') return null;
   const entry = value as Record<string, unknown>;
+  const methodReading =
+    entry.methodReading === undefined ? undefined : parseMethodSnapshot(entry.methodReading);
+  if (entry.methodReading !== undefined && (!methodReading || methodReading.date !== entry.date)) return null;
   let reading: DayEntry['reading'];
   if (entry.reading !== undefined) {
     if (!entry.reading || typeof entry.reading !== 'object') return null;
@@ -67,6 +86,25 @@ export function parseDayEntry(value: unknown): DayEntry | null {
       !['work', 'relationships', 'money'].includes(saved.focus as string)
     )
       return null;
+    let conclusion: NonNullable<DayEntry['reading']>['conclusion'];
+    if (saved.conclusion !== undefined) {
+      if (!saved.conclusion || typeof saved.conclusion !== 'object' || Array.isArray(saved.conclusion))
+        return null;
+      const snapshot = saved.conclusion as Record<string, unknown>;
+      if (
+        typeof snapshot.verdict !== 'string' ||
+        snapshot.verdict.trim().length === 0 ||
+        snapshot.verdict.length > 1200 ||
+        !isConclusionList(snapshot.suitable) ||
+        !isConclusionList(snapshot.avoid)
+      )
+        return null;
+      conclusion = {
+        verdict: snapshot.verdict,
+        suitable: [...snapshot.suitable],
+        avoid: [...snapshot.avoid],
+      };
+    }
     reading = {
       version: saved.version as string,
       birthDate: saved.birthDate,
@@ -74,6 +112,7 @@ export function parseDayEntry(value: unknown): DayEntry | null {
       god: saved.god as string,
       title: saved.title as string,
       focus: saved.focus as string,
+      ...(conclusion ? { conclusion } : {}),
     };
   }
   if (
@@ -94,6 +133,7 @@ export function parseDayEntry(value: unknown): DayEntry | null {
     action: entry.action,
     reflection: entry.reflection,
     updatedAt: entry.updatedAt,
+    ...(methodReading ? { methodReading } : {}),
     ...(reading ? { reading } : {}),
   };
 }
@@ -117,7 +157,10 @@ export function upsertDay(entries: DayEntry[], entry: DayEntry): DayEntry[] {
   if (!parseDayEntry(entry)) throw new Error('今日记录包含无效内容。');
   const existing = entries.some((item) => item.date === entry.date);
   if (!existing && entries.length >= 60) throw new Error('已保存60天，请先导出并删除旧记录再继续。');
-  return [entry, ...entries.filter((item) => item.date !== entry.date)].sort((a, b) =>
+  const next = [entry, ...entries.filter((item) => item.date !== entry.date)].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
+  if (JSON.stringify(next).length > 500_000)
+    throw new Error('今日记录已达容量上限，请先导出并删除旧记录再继续。');
+  return next;
 }
