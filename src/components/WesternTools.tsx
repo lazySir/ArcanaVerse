@@ -1,3 +1,6 @@
+import { useQuestion } from '../lib/question';
+import ProfilePicker from './ProfilePicker';
+import { profileTime, type Profile } from '../lib/profiles';
 import { useEffect, useState } from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { ArrowUpRight, Bookmark, Check, RefreshCw, Sparkles } from 'lucide-react';
@@ -326,6 +329,17 @@ function AstrologyTool({ tool, onSave }: Props) {
   ]);
   const twoCharts = ['transit', 'synastry', 'composite'].includes(mode);
   const useHouses = houseSystem !== 'none' && mode !== 'composite';
+  function fillProfile(p: Profile, second = false) {
+    const offset = String(profileTime(p).result.offsetMinutes / 60);
+    (second ? setDateB : setDate)(p.date);
+    (second ? setTimeB : setTime)(p.time);
+    (second ? setOffsetB : setOffset)(offset);
+    (second ? setLongitudeB : setLongitude)(p.city ? String(p.longitude) : '');
+    (second ? setLatitudeB : setLatitude)(p.city ? String(p.latitude) : '');
+    if (!p.city) setHouseSystem('none');
+    setResult(null);
+    setError('');
+  }
   const title = MODES.find((m) => m.id === mode)!.name;
   function run(event: FormEvent) {
     event.preventDefault();
@@ -426,6 +440,13 @@ function AstrologyTool({ tool, onSave }: Props) {
           </button>
         ))}
       </div>
+      <ProfilePicker
+        label={twoCharts ? '第一张星盘 · 带入档案' : '带入档案'}
+        onPick={(p) => fillProfile(p)}
+      />
+      {['synastry', 'composite'].includes(mode) && (
+        <ProfilePicker label="第二张星盘 · 带入档案" onPick={(p) => fillProfile(p, true)} />
+      )}
       <div className="west-astro-workspace">
         <form className="tool-form" onSubmit={run}>
           <fieldset>
@@ -781,9 +802,10 @@ function AstrologyTool({ tool, onSave }: Props) {
 }
 
 function TarotTool({ onSave }: { onSave: Save }) {
-  const [question, setQuestion] = useState(''),
-    [focus, setFocus] = useState<ReadingFocus | ''>('');
-  const [setup, setSetup] = useState(createTarotSetup);
+  const incoming = useQuestion('workshop/tarot');
+  const [question, setQuestion] = useState(incoming?.question ?? ''),
+    [focus, setFocus] = useState<ReadingFocus | ''>(incoming?.focus ?? '');
+  const [setup, setSetup] = useState(() => createTarotSetup(incoming?.spread));
   const [result, setResult] = useState<
       | (ReturnType<typeof prepareTarotInput> & {
           question: string;
@@ -944,6 +966,15 @@ function NumerologyTool({ onSave }: { onSave: Save }) {
       <Heading eyebrow="THE LANGUAGE OF NUMBERS" title="生命数秘 · 一次数字练习">
         区分生日与姓名的计算规则，看见归数的每一步，再把数字作为一个书写自己的起点。
       </Heading>
+      {mode === 'life-path' && (
+        <ProfilePicker
+          needsTime={false}
+          onPick={(p) => {
+            setDate(p.date);
+            setResult(null);
+          }}
+        />
+      )}
       <form className="tool-form" onSubmit={run}>
         <div className="west-inline-fields">
           <label className="field">
@@ -1107,8 +1138,9 @@ function NumerologyTool({ onSave }: { onSave: Save }) {
 }
 
 function DiceTool({ onSave }: { onSave: Save }) {
-  const [question, setQuestion] = useState(''),
-    [focus, setFocus] = useState<ReadingFocus | ''>(''),
+  const incoming = useQuestion('workshop/dice');
+  const [question, setQuestion] = useState(incoming?.question ?? ''),
+    [focus, setFocus] = useState<ReadingFocus | ''>(incoming?.focus ?? ''),
     [result, setResult] = useState<
       (ReturnType<typeof rollAstrologyDice> & { question: string; rolledAt: string }) | null
     >(null),
@@ -1127,7 +1159,7 @@ function DiceTool({ onSave }: { onSave: Save }) {
       <Heading eyebrow="THREE SYMBOLS, ONE NEW ANGLE" title="占星骰子">
         让三个随机符号成为问题的入口：一种动力、一种表达、一个生活主题。
       </Heading>
-      <form className="tool-form" onSubmit={roll}>
+      <form className="tool-form" onChange={() => setResult(null)} onSubmit={roll}>
         <label className="field">
           记录一个问题（可选）
           <input

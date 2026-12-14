@@ -1,0 +1,229 @@
+.space-tabs,
+.ask-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 17px;
+  margin-bottom: 22px;
+}
+.space-tabs a,
+.ask-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 15px;
+  color: var(--muted);
+  font-size: 14px;
+  border: 1px solid transparent;
+}
+.space-tabs a[aria-current],
+.ask-tabs a[aria-current],
+.space-tabs a:hover,
+.ask-tabs a:hover {
+  border-color: #cfb57d47;
+  background: #cfb57d0b;
+  color: var(--gold-bright);
+}
+.space-box {
+  padding: clamp(15px, 3vw, 30px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.space-box h2,
+.ask-destinations h2 {
+  font: normal clamp(21px, 3vw, 27px)/1.5 var(--serif);
+  margin: 5px 0 10px;
+}
+.space-box h3 {
+  font: normal 18px/1.65 var(--serif);
+  margin: 14px 0;
+  color: var(--gold-bright);
+}
+.space-box p,
+.space-quiet,
+.ask-destinations p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.85;
+  margin: 9px 0 16px;
+  overflow-wrap: anywhere;
+}
+.space-box .space-preview {
+  color: var(--gold-bright);
+}
+.space-head,
+.space-profile,
+.space-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.space-actions {
+  justify-content: flex-start;
+  align-items: flex-end;
+}
+.space-actions .text-link,
+.space-quiet .text-link {
+  min-height: 44px;
+}
+.space-profile {
+  padding: 18px 0;
+  border-block-start: 1px solid var(--line);
+  margin-top: 8px;
+}
+.space-profile > div,
+.space-grid > * {
+  min-width: 0;
+}
+.space-profile h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.space-profile small {
+  font: 12px/1.6 sans-serif;
+  color: #b1c7ae;
+  border: 1px solid #90aa9455;
+  padding: 1px 6px;
+  flex-shrink: 0;
+}
+.space-profile p {
+  margin: 5px 0 0;
+  line-height: 1.7;
+}
+.space-confirm {
+  flex-basis: 100%;
+  padding: 14px;
+  background: #cfb57d0a;
+}
+.space-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 214px), 1fr));
+  gap: 18px 20px;
+  margin: 20px 0;
+}
+.space-box label,
+.space-switch {
+  font-size: 14px;
+  display: grid;
+  gap: 8px;
+  color: #c6cec1;
+  min-width: 0;
+  max-width: 100%;
+}
+.space-box label.space-check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  align-self: end;
+  gap: 10px;
+}
+.space-box input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  accent-color: var(--gold);
+}
+.space-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 18px;
+  flex-wrap: wrap;
+}
+.space-switch select {
+  width: auto;
+  max-width: min(100%, 330px);
+}
+.space-box input,
+.space-box textarea,
+.space-box select,
+.space-switch select {
+  font-size: 16px;
+  min-width: 0;
+}
+.space-box [role='alert'],
+.space-panel > [role='alert'] {
+  color: #e7b494;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.space-box table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+}
+.space-box :is(td, th) {
+  padding: 10px 1px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.space-box .varies {
+  color: var(--gold-bright);
+}
+.ask-destinations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.ask-destinations article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, #1a241d, #121714);
+}
+.ask-destinations h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.ask-destinations p {
+  margin: 0 0 9px;
+}
+.ask-destinations button {
+  margin-top: auto;
+}
+@media (max-width: 540px) {
+  .space-tabs,
+  .ask-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .space-tabs a,
+  .ask-tabs a {
+    font-size: 13px;
+    padding: 6px 1px;
+  }
+  .space-tabs a:last-child {
+    grid-column: 1 / -1;
+  }
+  .space-actions {
+    gap: 6px 12px;
+  }
+  .space-box table {
+    font-size: 13px;
+  }
+  .space-head {
+    margin-bottom: 16px;
+  }
+  .space-profile {
+    gap: 6px;
+  }
+  .space-editor .space-actions > * {
+    flex: 1;
+    padding-inline: 6px;
+  }
+}

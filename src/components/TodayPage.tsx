@@ -1,3 +1,4 @@
+import ReadingFeedback from './ReadingFeedback';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Download, Sun, Trash2 } from 'lucide-react';
 import { DAILY_VERSION, dailyInsight, dateInDailyZone } from '../engine/daily';
@@ -57,10 +58,10 @@ function loadLocal() {
   return { birthDate, entries, drafts, error: failures.join(' ') };
 }
 
-export default function TodayPage() {
+export default function TodayPage({ initialDate }: { initialDate?: string }) {
   const [initial] = useState(loadLocal);
   const [today, setToday] = useState(() => dateInDailyZone());
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initialDate || today);
   const [birthDate, setBirthDate] = useState(initial.birthDate);
   const [currentReading, setCurrentReading] = useState<{ date: string; reading: MethodDailyReading } | null>(
     null,
@@ -243,6 +244,10 @@ export default function TodayPage() {
           <span className="eyebrow">A READING FOR YOUR DAY</span>
           <h1>{isToday ? '今日解读' : '日期解读'}</h1>
           <p>选一种测算方式，填下资料，再看看今天宜什么、忌什么。</p>
+          <div className="personal-links">
+            <a href={`#/space/calendar?date=${date}`}>个人日历</a>
+            <a href="#/space/review">月度复盘</a>
+          </div>
         </div>
         <div className="today-date-control">
           <label htmlFor="daily-date">查看日期 · UTC+08:00</label>
@@ -347,6 +352,7 @@ export default function TodayPage() {
               )}
             </div>
           )}
+          {savedEntry && <ReadingFeedback key={date + savedEntry.updatedAt} target={`day:${date}`} />}
           {savedEntry?.methodReading && (
             <details className="today-method-snapshot today-saved-method">
               <summary>回看已保存的测算</summary>

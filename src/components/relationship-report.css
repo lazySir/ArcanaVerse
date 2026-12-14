@@ -1,0 +1,56 @@
+.pair-report .pair-intro {
+  background: linear-gradient(108deg, #202d22, #161d18);
+  border-color: #cfb57d42;
+}
+.pair-intro blockquote {
+  font: normal clamp(17px, 2.2vw, 23px)/1.9 var(--serif);
+  color: var(--gold-bright);
+  margin: 18px 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--gold-dim);
+}
+.pair-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 12px;
+}
+.pair-person {
+  background: #10161285;
+  padding: 16px 20px;
+  min-width: 0;
+}
+.pair-person h3 {
+  margin-top: 0;
+}
+.pair-report summary {
+  font-size: 15px;
+  color: var(--gold);
+  padding: 14px 0;
+  cursor: pointer;
+  line-height: 1.65;
+}
+.pair-report details {
+  border-top: 1px solid var(--line);
+}
+.pair-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(294px, 100%), 1fr));
+  gap: 0 24px;
+  list-style: none;
+  margin: 4px 0 20px;
+  padding: 0;
+}
+.pair-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.pair-list span + span {
+  color: #b0c5aa;
+  font-variant-numeric: tabular-nums;
+}

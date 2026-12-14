@@ -2,7 +2,7 @@ import { LunarUtil } from 'lunar-typescript';
 import { FORTUNE_THEMES } from '../data/fortune-content';
 import { BAZI_CONCLUSIONS } from '../data/interpretation-conclusions';
 import { validDailyDate } from '../lib/daily';
-import { calculateBazi, calculateCalendar, type BaziInput } from './chinese';
+import { calculateBazi, calculateCalendar, type BaziInput, type BaziResult } from './chinese';
 import { DAILY_THEMES } from './daily';
 import { analyzeHexagram, TRIGRAMS } from './divination';
 import { explainResult, READING_FOCUSES, type Reading, type ReadingFocus } from './interpretation';
@@ -188,6 +188,16 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
     gender: 'male',
     daySect: input.daySect,
   });
+  return baziReadingForDate(date, natal);
+}
+
+export function baziReadingForDate(date: string, natal: BaziResult): MethodDailyReading {
+  checkDate(date);
+  const input = natal.input;
+  const physical = input.calendarInput;
+  if ((physical?.date ?? input.date) > date) throw new Error('出生日期不能晚于查看日期。');
+  const adjusted = physical && (physical.date !== input.date || physical.time !== input.time);
+  const clockLabel = adjusted ? `校正钟点，交节按东八区 ${physical.date} ${physical.time}` : '东八区';
   const calendar = calculateCalendar({ date, time: '12:00' });
   const dailyStem = calendar.dayGanzhi[0];
   const dailyBranch = calendar.dayGanzhi[1];
@@ -220,7 +230,7 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
     '本站简式八字日读：以本命日主对照流日干十神，以本命时干十神补充行动，再核对流日支与四柱的同支、六合、六冲；组合顺序为本站约定，六冲优先，其次六合、同支。出生时刻用于真实时柱与相关提醒，本页不取大运。流日以东八区所选公历日正午取值，出生换日按所选规则；未分析旺衰喜忌、合化、刑害和流时，不代表完整流派断法或事件预测。';
   const convention = natal.input.daySect === 1 ? '23:00换日' : '00:00换日';
   const evidence = [
-    `出生输入：${input.date} ${input.time}，${convention}，东八区标准时。`,
+    `出生输入：${input.date} ${input.time}，${convention}，${adjusted ? clockLabel : '东八区标准时'}。`,
     `本命四柱：${natal.pillars.map((pillar) => pillar.name + pillar.ganzhi).join('、')}；日主${natal.dayMaster}。`,
     `${date}正午为${calendar.dayGanzhi}日；流日干${dailyStem}相对日主${natal.dayMaster}为${dailyGod}，决定第一组提醒。`,
     `出生时柱${hour.ganzhi}；时干${hour.stem}相对日主${natal.dayMaster}为${hourGod}，按本站约定参与第二组具体行动。`,
@@ -237,6 +247,7 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
       date: natal.input.date,
       time: natal.input.time,
       daySect: natal.input.daySect,
+      ...(adjusted ? { calendarInput: { date: physical.date, time: physical.time } } : {}),
     },
     pillars: natal.pillars,
     dayMaster: natal.dayMaster,
@@ -287,7 +298,7 @@ export function baziDaily(date: string, input: DailyBaziInput): MethodDailyReadi
     reading,
     evidence,
     boundary,
-    `${input.date} ${input.time} · ${convention} · 东八区`,
+    `${input.date} ${input.time} · ${convention} · ${clockLabel}`,
   );
 }
 

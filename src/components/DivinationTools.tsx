@@ -1,3 +1,4 @@
+import { useQuestion } from '../lib/question';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
@@ -231,8 +232,9 @@ function HexTool({ tool, onSave }: Props) {
   const [result, setResult] = useState<(HexResult & { question: string; focus?: ReadingFocus }) | null>(null);
   const [error, setError] = useState('');
   const [method, setMethod] = useState('手动录入');
-  const [question, setQuestion] = useState('');
-  const [focus, setFocus] = useState<ReadingFocus | ''>('');
+  const incoming = useQuestion('workshop/' + tool);
+  const [question, setQuestion] = useState(incoming?.question ?? '');
+  const [focus, setFocus] = useState<ReadingFocus | ''>(incoming?.focus ?? '');
   const [dirty, setDirty] = useState(false);
   const liuyao = tool === 'liuyao';
   function calculate(values = cast, mode = '手动录入') {

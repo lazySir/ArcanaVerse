@@ -13,13 +13,13 @@ export type TarotSetupValue = {
 
 const emptySelections = (count: number) => Array.from({ length: count }, () => ({ id: '', reversed: false }));
 
-export function createTarotSetup(): TarotSetupValue {
+export function createTarotSetup(spreadId: TarotSpreadId = 'action'): TarotSetupValue {
   return {
-    spreadId: 'action',
+    spreadId,
     drawMode: 'random',
     allowReversed: true,
     options: { a: '', b: '' },
-    selections: emptySelections(3),
+    selections: emptySelections(getTarotSpread(spreadId)!.positions.length),
   };
 }
 

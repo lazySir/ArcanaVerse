@@ -53,6 +53,9 @@ for (const [name, raw] of [
     expect(path).toBeTruthy();
     const snapshot = JSON.parse(await readFile(path!, 'utf8'));
     expect(snapshot.title).toContain('八字');
+    expect(snapshot.tool).toBe('bazi');
+    expect(snapshot.id).toBeTruthy();
+    expect(Number.isFinite(Date.parse(snapshot.createdAt))).toBe(true);
     expect(snapshot.data.pillars).toHaveLength(4);
     expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(raw);
     await expect(page.getByRole('status')).toContainText('已暂停写入');
@@ -124,4 +127,30 @@ test('unavailable storage is shown as a read problem instead of an empty collect
   const recovery = page.getByRole('region', { name: '探索记录读取异常' });
   await expect(recovery).toContainText('不允许读取记录');
   await expect(recovery.getByRole('button', { name: '导出本机原始数据', exact: true })).toHaveCount(0);
+});
+
+test('a full collection preserves all 200 records and exports a restorable single result', async ({
+  page,
+}) => {
+  await page.goto('/#/workshop/bazi');
+  const before = JSON.stringify(
+    Array.from({ length: 200 }, (_, index) => ({ ...original, id: `r${index}` })),
+  );
+  await page.evaluate(({ key, before }) => localStorage.setItem(key, before), { key, before });
+  await page.getByRole('button', { name: '生成命盘', exact: true }).click();
+  const downloaded = page.waitForEvent('download', { timeout: 6000 });
+  await page.getByRole('button', { name: '保存此盘', exact: true }).click();
+  const path = await (await downloaded).path();
+  await expect(page.getByRole('status')).toContainText('200 条');
+  await expect(page.getByRole('button', { name: '保存此盘', exact: true })).toBeEnabled();
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(before);
+  const result = JSON.parse(await readFile(path, 'utf8'));
+  expect(result.tool).toBe('bazi');
+  expect(result.data.pillars).toHaveLength(4);
+  // In this isolated browser, simulate opening the backup on a new device.
+  await page.evaluate((key) => localStorage.removeItem(key), key);
+  await page.goto('/#/records');
+  await page.getByLabel('选择探索记录备份').setInputFiles(path);
+  await page.getByRole('button', { name: '确认导入记录', exact: true }).click();
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key)).toEqual([result]);
 });

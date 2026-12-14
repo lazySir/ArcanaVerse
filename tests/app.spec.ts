@@ -114,6 +114,16 @@ test('home desktop and mobile layout fits the viewport', async ({ page }, testIn
   await page.goto('/');
   await expect(page.locator('.tool-card')).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
+  const main = page.getByRole('main');
+  await expect(main.locator('a[href="#/today"]')).toHaveCount(1);
+  const nav = main.getByRole('navigation', { name: '个人探索入口' });
+  for (const href of ['#/ask', '#/space/profiles']) {
+    const link = nav.locator(`a[href="${href}"]`);
+    await expect(link).toBeInViewport({ ratio: 1 });
+    const box = await link.boundingBox();
+    const bar = await page.locator('.bottom-nav').boundingBox();
+    if (bar && box) expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await page.screenshot({
     path: `test-results/home-${testInfo.project.name}.png`,

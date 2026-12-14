@@ -4,6 +4,10 @@
 
 1.2界面与决策支持资料于2026年12月12日增补，见下节；此前文本采集、软件版本与许可核对日期保持原记录，不表示本轮重新读取了全部旧资料。
 
+## 2.0 城市参考点
+
+`src/data/birthplaces.ts` 收录 56 个城市参考点，坐标数据源为 [Natural Earth · 1:10m Populated Places v5.1.2](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/)，按项目数据说明标记为公有领域。区域分组、中文名称和默认时区由本项目整理。参考点只供初填，可手动校正。使用范围见 [个人空间与数据说明](PERSONAL-SPACE.md)。
+
 ## 1.2界面与决策记录设计参考
 
 - **OHRI Decision Guides：**实际阅读[Ottawa Hospital Research Institute的官方说明页](https://decisionaid.ohri.ca/decguide.html)，仅参考其关于明确问题、澄清已知信息与个人偏好、规划下一步的通用思路。官方对原表单的许可要求包括来源署名、非商业使用、不修改表单等限制；此处链接不授予本项目复制、翻译或改编原表单的权利。ArcanaVerse没有打包、复制、翻译或改编其PDF、量表、表单结构或原文；决策手记字段、提示和界面为独立设计，不沿用原表单作为可评分测量工具，不声称临床验证、机构背书或已经验证决策效果。

@@ -1,3 +1,6 @@
+import { validDailyDate } from './lib/daily-date';
+import { MAX_RECORDS } from './lib/record-transfer';
+import { clearUnmatchedHandoff } from './lib/question';
 import { Suspense, lazy, useEffect, useState, useRef, Component } from 'react';
 import type { ReactNode, FormEvent, ErrorInfo } from 'react';
 import {
@@ -16,6 +19,8 @@ import {
   Layers3,
   Library,
   Menu,
+  UserRound,
+  MessagesSquare,
   NotebookPen,
   Search,
   Settings2,
@@ -34,7 +39,6 @@ import ToolFinder from './components/ToolFinder';
 import { ToolGuide } from './components/ToolGuide';
 import RecordImport from './components/RecordImport';
 import RecordFilters from './components/RecordFilters';
-import './components/today.css';
 import './components/records.css';
 import { filterRecords, recordQuestion } from './lib/record-search';
 import type { RecordFilters as RecordFilterValues } from './lib/record-search';
@@ -45,9 +49,13 @@ import {
   downloadJson,
   readBookmarks,
   readRecords,
+  setBookmark,
   writeRecords,
 } from './lib/storage';
-import type { RecordsReadResult, SavedRecord } from './lib/storage';
+import type { BookmarksReadResult, RecordsReadResult, SavedRecord } from './lib/storage';
+const PersonalSpace = lazy(() => import('./components/PersonalSpace'));
+const AskPage = lazy(() => import('./components/AskPage'));
+const ReadingFeedback = lazy(() => import('./components/ReadingFeedback'));
 const ChineseTools = lazy(() => import('./components/ChineseTools'));
 const DivinationTools = lazy(() => import('./components/DivinationTools'));
 const WesternTools = lazy(() => import('./components/WesternTools'));
@@ -58,10 +66,13 @@ const DecisionNotebook = lazy(() => import('./components/DecisionNotebook'));
 const TodayPage = lazy(() => import('./components/TodayPage'));
 const ResultReading = lazy(() => import('./components/ResultReading'));
 
-type Page = 'today' | 'explore' | 'workshop' | 'decisions' | 'library' | 'records' | 'sources';
+type Page =
+  'space' | 'ask' | 'today' | 'explore' | 'workshop' | 'decisions' | 'library' | 'records' | 'sources';
 const navItems = [
   { id: 'today', label: '今日解读', sub: 'Today', icon: Sun },
   { id: 'explore', label: '探索万象', sub: 'Explore', icon: Compass },
+  { id: 'ask', label: '从问题出发', sub: 'Questions', icon: MessagesSquare },
+  { id: 'space', label: '个人空间', sub: 'My space', icon: UserRound },
   { id: 'workshop', label: '工具工坊', sub: 'Workspace', icon: Layers3 },
   { id: 'decisions', label: '决策手记', sub: 'Decisions', icon: NotebookPen },
   { id: 'library', label: '知识典藏', sub: 'Library', icon: BookOpen },
@@ -84,11 +95,14 @@ function currentRoute() {
   const [path, query] = window.location.hash.replace(/^#\/?/, '').split('?');
   const parts = (path || 'explore').split('/');
   const params = new URLSearchParams(query);
+  const date = params.get('date');
   return {
     page: parts[0] as Page,
     id: parts[1] || '',
+    date: validDailyDate(date) ? date : '',
     query: params.get('q') || '',
     tool: params.get('tool') || '',
+    note: params.get('note') || '',
     record: params.get('record') || '',
   };
 }
@@ -137,13 +151,16 @@ export default function App() {
   const sidebarRef = useRef<HTMLElement>(null);
   const [recordStore, setRecordStore] = useState(readRecords);
   const records = recordStore.status === 'ok' ? recordStore.records : [];
-  const [bookmarks, setBookmarks] = useState(readBookmarks);
+  const [bookmarkStore, setBookmarkStore] = useState(readBookmarks);
+  const bookmarks = bookmarkStore.status === 'ok' ? bookmarkStore.bookmarks : [];
   const [toast, setToast] = useState('');
   const [globalQuery, setGlobalQuery] = useState('');
   const [latestSaved, setLatestSaved] = useState<SavedRecord | null>(null);
   useEffect(() => {
     const change = () => {
+      clearUnmatchedHandoff();
       setRoute(currentRoute());
+      setToast('');
       setMenu(false);
       setLatestSaved(null);
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -211,17 +228,29 @@ export default function App() {
     document.title = `${route.page === 'workshop' && tool ? tool.title : navItems.find((n) => n.id === route.page)?.label || '探索万象'} · ArcanaVerse`;
   }, [route]);
   useEffect(() => {
-    const storage = () => {
-      setRecordStore(readRecords());
-      setBookmarks(readBookmarks());
+    const storage = (event: Event) => {
+      const key = event instanceof StorageEvent ? event.key : null;
+      if (key === null || key === STORAGE_KEY) setRecordStore(readRecords());
+      if (key === null || key === BOOKMARK_KEY) setBookmarkStore(readBookmarks());
     };
     window.addEventListener('storage', storage);
-    return () => window.removeEventListener('storage', storage);
+    window.addEventListener('arcanaverse:restored', storage);
+    return () => {
+      window.removeEventListener('storage', storage);
+      window.removeEventListener('arcanaverse:restored', storage);
+    };
   }, []);
   const save = (title: string, data: unknown) => {
+    let record: SavedRecord;
+    try {
+      record = createRecord(title, route.id || 'bazi', data);
+    } catch {
+      setToast('无法生成记录，请保留当前页面并检查浏览器是否支持安全存储。');
+      return false;
+    }
     const exportResult = () => {
       try {
-        downloadJson('ArcanaVerse-result.json', { title, data });
+        downloadJson('ArcanaVerse-result.json', record);
         return true;
       } catch {
         return false;
@@ -233,14 +262,22 @@ export default function App() {
       const exported = exportResult();
       setToast(
         exported
-          ? '探索记录无法读取，已暂停写入；当前测算已导出。请到「我的记录」另行备份原始数据。'
+          ? '探索记录无法读取，已暂停写入；当前测算已导出为明文文件。请到「我的记录」另行备份原始数据。'
           : '探索记录无法读取，写入已暂停；当前测算也无法导出，请稍后重试并保存原始数据。',
       );
       return false;
     }
     try {
-      const record = createRecord(title, route.id || 'bazi', data);
-      const next = [record, ...local.records.filter((item) => item.id !== record.id)].slice(0, 200);
+      if (local.records.length >= MAX_RECORDS) {
+        setRecordStore(local);
+        setToast(
+          exportResult()
+            ? '已达 200 条记录上限，当前测算已导出为单条记录。请妥善保管明文文件，清理空间后可导入。'
+            : '已达 200 条记录上限，当前测算也无法导出。请保留此页面并检查下载权限。',
+        );
+        return false;
+      }
+      const next = [record, ...local.records.filter((item) => item.id !== record.id)];
       writeRecords(next);
       setRecordStore({ status: 'ok', records: next, raw: JSON.stringify(next) });
       setLatestSaved(record);
@@ -251,20 +288,25 @@ export default function App() {
       const exported = exportResult();
       setToast(
         exported
-          ? '保存未成功：浏览器存储可能已满或被禁用。当前测算已导出。'
+          ? '保存未成功：浏览器存储可能已满或被禁用。当前测算已导出为明文文件，请妥善保管。'
           : '保存与导出均未成功：请检查浏览器下载和存储权限后重试。',
       );
       return false;
     }
   };
   const toggleBookmark = (id: string) => {
-    const next = bookmarks.includes(id) ? bookmarks.filter((x) => x !== id) : [...bookmarks, id];
     try {
-      localStorage.setItem(BOOKMARK_KEY, JSON.stringify(next));
-      setBookmarks(next);
+      const next = setBookmark(id, !bookmarks.includes(id));
+      setBookmarkStore({ status: 'ok', bookmarks: next });
       setToast(next.includes(id) ? '已收藏这篇知识。' : '已取消收藏。');
     } catch {
-      setToast('当前浏览器无法保存收藏。');
+      const current = readBookmarks();
+      setBookmarkStore(current);
+      setToast(
+        current.status === 'ok'
+          ? '当前浏览器无法保存收藏，请检查存储权限和容量。'
+          : '收藏无法完整读取，已暂停修改。请到「我的记录」查看知识收藏。',
+      );
     }
   };
   const removeRecord = (id: string) => {
@@ -345,7 +387,7 @@ export default function App() {
               <span>{label}</span>
               {id === 'records' && records.length > 0 ? (
                 <span className="nav-count">{records.length}</span>
-              ) : id === 'explore' ? (
+              ) : id === activePage ? (
                 <span className="active-dot" />
               ) : null}
             </a>
@@ -372,7 +414,7 @@ export default function App() {
           <a href="#/sources" className="sidebar-foot">
             <span>ARCANAVERSE</span>
             <span>
-              v1.7 <ArrowUpRight size={11} />
+              v2.0 <ArrowUpRight size={11} />
             </span>
           </a>
         </div>
@@ -409,14 +451,30 @@ export default function App() {
             <a href="#/sources" className="header-source" aria-label="查看规则与来源">
               <Globe2 size={18} />
             </a>
-            <span className="avatar" title="本地探索者">
+            <a className="avatar" href="#/space/profiles" aria-label="打开个人空间" title="个人空间">
               观
-            </span>
+            </a>
           </div>
         </header>
         <main id="main-content" tabIndex={-1}>
           {activePage === 'explore' ? (
             <Explore />
+          ) : activePage === 'space' || activePage === 'ask' ? (
+            <ToolBoundary key={`${activePage}/${route.id}/${route.date}`}>
+              <Suspense
+                fallback={
+                  <p className="loading-state" role="status">
+                    正在加载…
+                  </p>
+                }
+              >
+                {activePage === 'space' ? (
+                  <PersonalSpace section={route.id} date={route.date} />
+                ) : (
+                  <AskPage id={route.id} />
+                )}
+              </Suspense>
+            </ToolBoundary>
           ) : activePage === 'today' ? (
             <ToolBoundary>
               <Suspense
@@ -426,7 +484,7 @@ export default function App() {
                   </p>
                 }
               >
-                <TodayPage />
+                <TodayPage key={route.date} initialDate={route.date} />
               </Suspense>
             </ToolBoundary>
           ) : activePage === 'decisions' ? (
@@ -439,7 +497,8 @@ export default function App() {
                 }
               >
                 <DecisionNotebook
-                  key={`${route.tool}-${route.record}`}
+                  key={`${route.tool}-${route.record}-${route.note}`}
+                  noteId={route.note}
                   toolId={route.tool}
                   recordId={route.record}
                   records={records}
@@ -456,13 +515,16 @@ export default function App() {
             />
           ) : activePage === 'records' ? (
             <RecordsPage
+              key={route.record}
+              initialRecord={route.record}
               records={records}
               storageState={recordStore}
               retryStorage={() => setRecordStore(readRecords())}
               updateRecords={(next) =>
                 setRecordStore({ status: 'ok', records: next, raw: JSON.stringify(next) })
               }
-              bookmarks={bookmarks}
+              bookmarkStore={bookmarkStore}
+              retryBookmarks={() => setBookmarkStore(readBookmarks())}
               remove={removeRecord}
               toggleBookmark={toggleBookmark}
             />
@@ -540,16 +602,16 @@ function Explore() {
             探索<span>有据。</span>
           </h1>
           <p>
-            以古老智慧为起点，让每一次探索有迹可循。
+            从八字、塔罗或梅花开始，看看今日宜忌。
             <br className="desktop-break" />
-            在东方命理与西方象征之间，认识时间、自然与自己。
+            记下想做的事，过几天再来看看结果。
           </p>
           <div className="hero-actions">
             <a className="button primary" href="#/today">
-              看看最近的运势 <ArrowRight size={17} />
+              打开今日解读 <ArrowRight size={17} />
             </a>
             <a className="text-link" href="#/decisions">
-              整理一个现实决策 <ArrowUpRight size={15} />
+              写决策手记 <ArrowUpRight size={15} />
             </a>
           </div>
           <div className="hero-trust">
@@ -572,16 +634,24 @@ function Explore() {
           <span className="orbit-label label-two">知 其 所 以 然</span>
         </div>
       </section>
-      <section className="home-today-entry" aria-label="每日使用入口">
-        <div>
-          <span className="eyebrow">YOUR DAY, IN PERSPECTIVE</span>
-          <h2>最近宜什么、忌什么，给你说几句。</h2>
-          <p>选一种测算方式，填入出生资料或当下的问题，再看看这次测算给你的今日判断与宜忌。</p>
-        </div>
-        <a className="button" href="#/today">
-          打开今日解读 <Sun size={16} />
+      <nav className="personal-entries" aria-label="个人探索入口">
+        <a href="#/ask">
+          <MessagesSquare size={24} />
+          <span>
+            <strong>从问题出发</strong>
+            <small>选一个情境，找到适合的工具</small>
+          </span>
+          <ArrowUpRight size={17} />
         </a>
-      </section>
+        <a href="#/space/profiles">
+          <UserRound size={24} />
+          <span>
+            <strong>个人空间</strong>
+            <small>管理档案，查看日历和月度复盘</small>
+          </span>
+          <ArrowUpRight size={17} />
+        </a>
+      </nav>
       <ToolFinder compact />
       <section className="explore-section" aria-labelledby="systems-heading">
         <div className="section-heading">
@@ -1064,28 +1134,39 @@ function Article({ entry, saved, toggle }: { entry: KnowledgeEntry; saved: boole
 }
 
 function RecordsPage({
+  initialRecord,
   records,
   storageState,
   retryStorage,
   updateRecords,
-  bookmarks,
+  bookmarkStore,
+  retryBookmarks,
   remove,
   toggleBookmark,
 }: {
+  initialRecord: string;
   records: SavedRecord[];
   storageState: RecordsReadResult;
   retryStorage: () => void;
   updateRecords: (records: SavedRecord[]) => void;
-  bookmarks: string[];
+  bookmarkStore: BookmarksReadResult;
+  retryBookmarks: () => void;
   remove: (id: string) => void;
   toggleBookmark: (id: string) => void;
 }) {
   const [tab, setTab] = useState('records'),
-    [expanded, setExpanded] = useState(''),
+    [expanded, setExpanded] = useState(initialRecord),
     [pending, setPending] = useState('');
   const [filters, setFilters] = useState<RecordFilterValues>({});
+  useEffect(() => {
+    if (initialRecord)
+      document.getElementById(`record-detail-${initialRecord}`)?.scrollIntoView({ block: 'start' });
+  }, [initialRecord]);
   const visibleRecords = filterRecords(records, filters);
-  const savedEntries = knowledgeEntries.filter((e) => bookmarks.includes(e.id));
+  const savedEntries =
+    bookmarkStore.status === 'ok'
+      ? knowledgeEntries.filter((e) => bookmarkStore.bookmarks.includes(e.id))
+      : [];
   return (
     <div className="records-page page-in">
       <div className="page-heading">
@@ -1095,6 +1176,10 @@ function RecordsPage({
             我的记录<span className="heading-en">Collection</span>
           </h1>
           <p>把一次探索留下来。记录与收藏仅保存在当前浏览器中。</p>
+          <div className="personal-links">
+            <a href="#/space/review">月度复盘</a>
+            <a href="#/space/backup">加密备份与恢复</a>
+          </div>
         </div>
         {records.length > 0 && (
           <button
@@ -1127,7 +1212,10 @@ function RecordsPage({
           onClick={() => setTab('knowledge')}
         >
           <BookOpen size={15} />
-          知识收藏 <span className="filter-number">{savedEntries.length}</span>
+          知识收藏{' '}
+          <span className="filter-number">
+            {bookmarkStore.status === 'ok' ? savedEntries.length : '待检查'}
+          </span>
         </button>
       </div>
       {tab === 'records' && (
@@ -1168,7 +1256,37 @@ function RecordsPage({
         </>
       )}
       {tab === 'knowledge' ? (
-        savedEntries.length ? (
+        bookmarkStore.status !== 'ok' ? (
+          <section className="record-transfer" aria-label="知识收藏读取异常">
+            <h2>知识收藏暂时无法读取</h2>
+            <div className="record-transfer-error" role="alert">
+              <p>
+                {bookmarkStore.status === 'invalid'
+                  ? '已暂停修改，原始数据保持原样。请先导出收藏原文留存，文件未加密。'
+                  : '浏览器暂时不允许读取收藏。请检查存储权限后重新读取。'}
+              </p>
+            </div>
+            <div className="record-import-actions">
+              {bookmarkStore.status === 'invalid' && (
+                <button
+                  className="button secondary compact"
+                  onClick={() =>
+                    downloadJson('ArcanaVerse-bookmarks-raw.json', {
+                      key: BOOKMARK_KEY,
+                      raw: bookmarkStore.raw,
+                    })
+                  }
+                >
+                  <Download size={15} aria-hidden="true" />
+                  导出收藏原文
+                </button>
+              )}
+              <button className="button secondary compact" onClick={retryBookmarks}>
+                重新读取收藏
+              </button>
+            </div>
+          </section>
+        ) : savedEntries.length ? (
           <div className="knowledge-grid">
             {savedEntries.map((e, i) => (
               <KnowledgeCard key={e.id} entry={e} index={i} saved toggle={() => toggleBookmark(e.id)} />
@@ -1269,6 +1387,9 @@ function RecordsPage({
                       <p>这条旧记录未保存通俗解读；下方保留当时的原始结果。</p>
                     )}
                     <SnapshotView data={record.data} />
+                    <Suspense fallback={null}>
+                      <ReadingFeedback target={`record:${record.id}`} />
+                    </Suspense>
                   </div>
                 )}
               </article>
@@ -1342,10 +1463,21 @@ function SourcesPage() {
         <div>
           <span>03 /</span>
           <h3>个人资料留在本机</h3>
-          <p>生辰、问题和记录在浏览器中处理。没有远端解读服务，也不上传表单内容。</p>
+          <p>资料在浏览器处理。只有主动确认本机 AI 追问，才会向本机服务发送预览内容。</p>
         </div>
       </div>
       <section className="engine-notes">
+        <div className="engine-row">
+          <span>档案城市参考点</span>
+          <a
+            href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Natural Earth · Populated Places 5.1.2 <ExternalLink size={13} />
+          </a>
+          <small>城市参考点可手动校正，时区由本机 Intl 解析</small>
+        </div>
         <div>
           <span className="eyebrow">UNDER THE SURFACE</span>
           <h2>计算引擎与版本</h2>

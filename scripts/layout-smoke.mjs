@@ -39,6 +39,15 @@ try {
     for (const route of [
       'today',
       'explore',
+      'ask',
+      'ask/choice',
+      'space/profiles',
+      'space/calendar',
+      'space/timeline',
+      'space/relationships',
+      'space/review',
+      'space/learn',
+      'space/backup',
       'library',
       'sources',
       'records',
@@ -51,6 +60,16 @@ try {
       await expect(page.locator(route.startsWith('workshop/') ? '.tool-panel' : 'main h1')).toBeVisible({
         timeout: 15000,
       });
+      const target = {
+        'space/learn': '.learning-room',
+        'space/review': '.month-review',
+        'space/relationships': '.pair-report',
+        'space/backup': '.backup-vault',
+        'space/profiles': '.space-box',
+        'space/calendar': '.space-box',
+        'space/timeline': '.space-box',
+      }[route];
+      if (target) await expect(page.locator(target).first()).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         `${width}px ${route}`,

@@ -1,6 +1,6 @@
 import type { SavedRecord } from './storage';
 
-const MAX_RECORDS = 200;
+export const MAX_RECORDS = 200;
 const MAX_TEXT_LENGTH = 8_000_000;
 export type RecordImportPlan = {
   records: SavedRecord[];
@@ -78,7 +78,7 @@ export function parseRecordImport(text: string): SavedRecord[] {
 }
 
 /** Compares JSON values without depending on object key order or recursive depth. */
-function sameSnapshot(left: unknown, right: unknown): boolean {
+export function sameSnapshot(left: unknown, right: unknown): boolean {
   const pending: [unknown, unknown][] = [[left, right]];
   while (pending.length) {
     const [a, b] = pending.pop()!;

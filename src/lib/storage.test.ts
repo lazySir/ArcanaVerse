@@ -1,5 +1,14 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { parseRecords, createRecord, readRecords, writeRecords, STORAGE_KEY } from './storage';
+import {
+  parseRecords,
+  createRecord,
+  readRecords,
+  writeRecords,
+  STORAGE_KEY,
+  readBookmarks,
+  setBookmark,
+  BOOKMARK_KEY,
+} from './storage';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -80,5 +89,49 @@ describe('portable local records', () => {
   });
   it('does not accept prototype-like fields as records', () => {
     expect(parseRecords('[null,3,"hello",{"__proto__":{}}]').status).toBe('invalid');
+  });
+});
+
+describe('bookmark integrity', () => {
+  it.each(['', '{broken', '["bazi",null]', '["ziwei","ziwei"]', '["invalid id"]', ' '.repeat(200001)])(
+    'preserves a damaged collection (case %#)',
+    (raw) => {
+      const setItem = vi.fn();
+      vi.stubGlobal('localStorage', { getItem: () => raw, setItem });
+      expect(readBookmarks()).toEqual({ status: 'invalid', raw });
+      expect(() => setBookmark('tarot', true)).toThrow();
+      expect(setItem).not.toHaveBeenCalled();
+    },
+  );
+  it('applies explicit add/remove intent to the latest list, including unknown historical IDs', () => {
+    let raw: string | null = null;
+    const setItem = vi.fn((key: string, value: string) => {
+      expect(key).toBe(BOOKMARK_KEY);
+      raw = value;
+    });
+    vi.stubGlobal('localStorage', { getItem: () => raw, setItem });
+    expect(readBookmarks()).toEqual({ status: 'ok', bookmarks: [] });
+    raw = '["old:entry","ziwei"]';
+    expect(setBookmark('bazi', true)).toEqual(['old:entry', 'ziwei', 'bazi']);
+    expect(setBookmark('bazi', true)).toEqual(['old:entry', 'ziwei', 'bazi']);
+    expect(setBookmark('ziwei', false)).toEqual(['old:entry', 'bazi']);
+    expect(setItem).toHaveBeenCalledTimes(2);
+  });
+  it('distinguishes blocked reads and refuses a change over the collection limit', () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw Error('blocked');
+      },
+      setItem,
+    });
+    expect(readBookmarks()).toEqual({ status: 'unavailable' });
+    expect(() => setBookmark('tarot', true)).toThrow();
+    vi.stubGlobal('localStorage', {
+      getItem: () => JSON.stringify(Array.from({ length: 1000 }, (_, i) => 'id' + i)),
+      setItem,
+    });
+    expect(() => setBookmark('tarot', true)).toThrow();
+    expect(setItem).not.toHaveBeenCalled();
   });
 });

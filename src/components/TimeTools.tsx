@@ -1,3 +1,4 @@
+import ProfilePicker, { profileSettings } from './ProfilePicker';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowRight, BookmarkPlus, Check, Clock3 } from 'lucide-react';
@@ -150,6 +151,17 @@ export default function TimeTools({
         <h2>同一时刻，不同的刻度。</h2>
         <p className="muted">连接当地钟点、UTC、太阳时与天球坐标，让历法与排盘有可复核的时间起点。</p>
       </div>
+      <ProfilePicker
+        needsLocation
+        onPick={(p) => {
+          setDate(p.date);
+          setTime(p.time);
+          setSettings(profileSettings(p));
+          setError('');
+          setSaved(false);
+          setResult(null);
+        }}
+      />
       <form
         className="tool-form"
         onSubmit={submit}

@@ -568,9 +568,9 @@ main {
   color: var(--gold);
 }
 .hero-copy > p {
-  font-size: 11px;
-  line-height: 2.05;
-  color: #9aa396;
+  font-size: clamp(14px, 1.05vw, 16px);
+  line-height: 1.95;
+  color: #b0b9ac;
   letter-spacing: 0.4px;
 }
 .hero-actions {
@@ -581,18 +581,18 @@ main {
 }
 .hero-actions .button {
   padding: 13px 19px;
-  font-size: 11px;
+  font-size: 14px;
   gap: 18px;
 }
 .hero-actions .text-link {
-  font-size: 11px;
+  font-size: 13px;
 }
 .hero-trust {
   display: flex;
   align-items: center;
   gap: 13px;
-  color: #89937f;
-  font-size: 9px;
+  color: #9da990;
+  font-size: clamp(11px, 0.85vw, 13px);
 }
 .hero-trust > span {
   display: flex;
@@ -1751,9 +1751,6 @@ main {
   .hero h1 {
     font-size: 58px;
   }
-  .hero-copy > p {
-    font-size: 13px;
-  }
   .hero-art {
     height: 415px;
   }
@@ -1836,12 +1833,6 @@ main {
   }
   .hero-actions .button {
     padding: 12px 14px;
-  }
-  .hero-actions .text-link {
-    font-size: 10px;
-  }
-  .hero-copy > p {
-    font-size: 10px;
   }
   .tool-grid {
     gap: 12px;
@@ -1950,11 +1941,7 @@ main {
     flex-wrap: wrap;
     gap: 4px 20px;
   }
-  .hero-actions .text-link {
-    font-size: 10px;
-  }
   .hero-trust {
-    font-size: 8px;
     gap: 9px;
   }
   .orbit-label {
@@ -2159,9 +2146,6 @@ main {
     letter-spacing: 1.5px;
     margin-bottom: 20px;
   }
-  .hero-copy > p {
-    font-size: 11px;
-  }
   .hero-art {
     height: 260px;
     margin-right: -20px;
@@ -2174,11 +2158,7 @@ main {
     gap: 6px 15px;
     margin: 22px 0 20px;
   }
-  .hero-actions .button {
-    font-size: 11px;
-  }
   .hero-trust {
-    font-size: 9px;
     gap: 11px;
   }
   .hero-trust > i {
@@ -2528,9 +2508,7 @@ main {
     margin-bottom: 20px;
   }
   .hero-copy > p {
-    font-size: 10px;
-    max-width: 255px;
-    line-height: 2;
+    line-height: 1.9;
     letter-spacing: 0.2px;
   }
   .hero-actions {
@@ -2538,15 +2516,10 @@ main {
     margin: 24px 0 22px;
   }
   .hero-actions .button {
-    font-size: 11px;
     padding: 12px 14px;
     gap: 13px;
   }
-  .hero-actions .text-link {
-    font-size: 10px;
-  }
   .hero-trust {
-    font-size: 9px;
     gap: 13px;
   }
   .hero-art {
@@ -3040,7 +3013,6 @@ main {
     font-size: 9px;
   }
   .hero-copy > p {
-    font-size: 12px;
     max-width: 295px;
   }
   .snapshot-field {
@@ -3195,5 +3167,109 @@ textarea::placeholder {
   select,
   textarea {
     font-size: 16px;
+  }
+}
+.personal-entries {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0 36px;
+}
+.personal-entries > a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  background: linear-gradient(110deg, #19231d, #131a16);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--gold);
+  transition: border-color 0.2s;
+}
+.personal-entries > a:hover {
+  border-color: var(--gold-dim);
+}
+.personal-entries > a > svg {
+  flex-shrink: 0;
+  stroke-width: 1.4;
+}
+.personal-entries > a > svg:last-child {
+  margin-left: auto;
+}
+.personal-entries strong,
+.personal-entries small {
+  display: block;
+}
+.personal-entries strong {
+  font: normal 19px var(--serif);
+  color: var(--text);
+}
+.personal-entries small {
+  font-size: 14px;
+  margin-top: 6px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.personal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+  align-items: center;
+  color: var(--gold);
+}
+.personal-links a {
+  padding: 12px 0;
+  line-height: 20px;
+}
+.personal-links a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .personal-entries {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .personal-entries > a {
+    padding: 15px;
+    gap: 12px;
+  }
+  .personal-entries small {
+    font-size: 13px;
+  }
+  .personal-entries strong {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 520px) and (max-height: 740px) {
+  .hero {
+    min-height: 330px;
+    padding: 24px 0 18px;
+  }
+  .hero-eyebrow {
+    margin-bottom: 12px;
+  }
+  .hero h1 {
+    font-size: 34px;
+    line-height: 1.25;
+    margin-bottom: 14px;
+  }
+  .hero-copy > p {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .hero-actions {
+    gap: 10px;
+    margin: 16px 0 14px;
+  }
+  .hero-actions .button {
+    padding: 10px 12px;
+  }
+  .personal-entries {
+    margin-top: 12px;
+  }
+  .personal-entries > a {
+    padding: 13px 15px;
   }
 }

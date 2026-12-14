@@ -1,0 +1,59 @@
+.install-app {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #cfb57d47;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1b251e, #121915);
+  overflow-wrap: anywhere;
+}
+.install-app-icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #cfb57d4d;
+  border-radius: 9px;
+  color: var(--gold);
+  background: #cfb57d0e;
+}
+.install-app-body {
+  min-width: 0;
+}
+.install-app h2 {
+  margin: 3px 0 7px;
+  color: var(--gold-bright);
+  font: 500 20px/1.5 var(--serif);
+}
+.install-app p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.85;
+}
+.install-app-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 13px;
+}
+.install-app-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b8c9b5;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.install-app-message {
+  margin-top: 10px !important;
+  color: var(--gold) !important;
+}
+@media (max-width: 560px) {
+  .install-app {
+    padding: 15px;
+  }
+}

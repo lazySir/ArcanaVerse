@@ -157,3 +157,8 @@ describe('method daily snapshots', () => {
     ).toBeNull();
   });
 });
+
+it('distinguishes missing daily storage from a truncated string', () => {
+  expect(parseDailyEntries(null)).toEqual([]);
+  expect(() => parseDailyEntries('')).toThrow('原数据已保留');
+});

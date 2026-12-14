@@ -46,13 +46,49 @@ export function writeRecords(records: SavedRecord[]): void {
   if (parseRecords(raw).status !== 'ok') throw new Error('记录格式或大小超出保存范围，尚未写入本机。');
   localStorage.setItem(STORAGE_KEY, raw);
 }
-export function readBookmarks(): string[] {
+export type BookmarksReadResult =
+  { status: 'ok'; bookmarks: string[] } | { status: 'invalid'; raw: string } | { status: 'unavailable' };
+
+/** The library and the vault must agree on what is safe to round-trip, including legacy IDs. */
+export function parseBookmarks(raw: string | null): string[] {
+  if (raw === null) return [];
+  if (raw.length > 200_000) throw new Error('收藏数据超过容量上限。');
+  const items: unknown = JSON.parse(raw);
+  if (
+    !Array.isArray(items) ||
+    items.length > 1000 ||
+    !items.every((id) => typeof id === 'string' && /^[a-zA-Z0-9][\w.:-]{0,199}$/.test(id)) ||
+    new Set(items).size !== items.length
+  )
+    throw new Error('收藏列表格式异常、编号重复或超过上限。');
+  return items;
+}
+
+export function readBookmarks(): BookmarksReadResult {
+  let raw: string | null;
   try {
-    const p: unknown = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || '[]');
-    return Array.isArray(p) ? p.filter((x): x is string => typeof x === 'string') : [];
+    raw = localStorage.getItem(BOOKMARK_KEY);
   } catch {
-    return [];
+    return { status: 'unavailable' };
   }
+  try {
+    return { status: 'ok', bookmarks: parseBookmarks(raw) };
+  } catch {
+    return { status: 'invalid', raw: raw! };
+  }
+}
+
+// Apply the action shown on the button to the freshest list. A second add must never undo the first.
+export function setBookmark(id: string, saved: boolean): string[] {
+  const current = readBookmarks();
+  if (current.status !== 'ok') throw new Error('无法完整读取知识收藏，已暂停写入。');
+  const ids = current.bookmarks;
+  if (ids.includes(id) === saved) return ids;
+  const next = saved ? [...ids, id] : ids.filter((entry) => entry !== id);
+  const raw = JSON.stringify(next);
+  parseBookmarks(raw);
+  localStorage.setItem(BOOKMARK_KEY, raw);
+  return next;
 }
 export function downloadJson(filename: string, data: unknown) {
   const url = URL.createObjectURL(

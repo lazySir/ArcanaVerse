@@ -1,6 +1,9 @@
+import { validDailyDate } from './daily-date';
 import { TAROT_DECK } from '../engine/western';
 import type { MethodDailyReading } from '../engine/method-daily';
 import { parseMethodSnapshot } from './method-snapshot';
+
+export { validDailyDate };
 
 export const DAILY_PROFILE_KEY = 'arcanaverse.daily-profile.v1';
 export const DAILY_ENTRIES_KEY = 'arcanaverse.daily-entries.v1';
@@ -35,18 +38,6 @@ function isConclusionList(value: unknown): value is string[] {
   );
 }
 
-export function validDailyDate(date: unknown): date is string {
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const [year, month, day] = date.split('-').map(Number);
-  const actual = new Date(Date.UTC(year, month - 1, day));
-  return (
-    year >= 1901 &&
-    year <= 2099 &&
-    actual.getUTCFullYear() === year &&
-    actual.getUTCMonth() === month - 1 &&
-    actual.getUTCDate() === day
-  );
-}
 export function parseDailyProfile(raw: string | null): string | undefined {
   if (!raw || raw.length > 1000) return undefined;
   try {
@@ -138,7 +129,7 @@ export function parseDayEntry(value: unknown): DayEntry | null {
   };
 }
 export function parseDailyEntries(raw: string | null): DayEntry[] {
-  if (!raw) return [];
+  if (raw === null) return [];
   if (raw.length > 500_000) throw new Error('今日记录超过读取上限，原数据已保留。请先导出原数据。');
   let values: unknown;
   try {

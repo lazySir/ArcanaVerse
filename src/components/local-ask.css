@@ -1,0 +1,48 @@
+.local-ask {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.local-ask > .text-link {
+  min-height: 44px;
+  font-size: 13px;
+}
+.local-session {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.local-session label {
+  display: grid;
+  gap: 7px;
+  color: var(--text);
+  margin: 14px 0;
+}
+.local-session input,
+.local-session textarea {
+  font-size: 16px;
+  min-width: 0;
+}
+.local-preview,
+.local-answer {
+  border-left: 2px solid var(--gold-dim);
+  background: #0002;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+.local-session strong {
+  color: var(--gold-bright);
+}
+.local-session .local-preview p,
+.local-session .local-answer p {
+  white-space: pre-wrap;
+  margin: 5px 0;
+  color: var(--text);
+}
+.local-session [role='alert'] {
+  color: #dfb693;
+}
+.local-session .button {
+  white-space: normal;
+  padding-inline: 12px;
+}

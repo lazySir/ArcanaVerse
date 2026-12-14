@@ -1,3 +1,4 @@
+import { useQuestion } from '../lib/question';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Download, FilePenLine, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -73,22 +74,35 @@ const dateText = (date: string) =>
 
 export default function DecisionNotebook({
   toolId,
+  noteId,
   recordId,
   records,
 }: {
   toolId?: string;
+  noteId?: string;
   recordId?: string;
   records: SavedRecord[];
 }) {
   const linked = records.find((r) => r.id === recordId);
-  const [initial] = useState(() => initialState(toolId, linked));
+  const [initial] = useState(() => {
+    const initial = initialState(toolId, linked);
+    const selected = initial.notes.find((n) => n.id === noteId);
+    return {
+      ...initial,
+      note: (!initial.recovered && selected) || initial.note,
+      requested: initial.recovered && selected?.id !== initial.note.id ? selected : undefined,
+    };
+  });
   const [notes, setNotes] = useState(initial.notes);
-  const [note, setNote] = useState(initial.note);
+  const incoming = useQuestion('decisions');
+  const [note, setNote] = useState(() =>
+    incoming && !initial.recovered ? { ...initial.note, title: incoming.question } : initial.note,
+  );
   const [baseline, setBaseline] = useState(initial.recovered ? '' : JSON.stringify(initial.note));
   const [message, setMessage] = useState('');
   const [error, setError] = useState(initial.error);
   const [draftStatus, setDraftStatus] = useState(initial.recovered ? '已恢复上次未保存的草稿。' : '');
-  const [pending, setPending] = useState<DecisionNote | null>(null);
+  const [pending, setPending] = useState<DecisionNote | null>(initial.requested ?? null);
   const [deleting, setDeleting] = useState('');
   const [removingOption, setRemovingOption] = useState<number | null>(null);
   const [draftPersisted, setDraftPersisted] = useState(initial.recovered);
@@ -495,6 +509,18 @@ export default function DecisionNotebook({
                 <span>01</span>
                 <h3>明确问题与资料</h3>
               </div>
+              {initial.recovered && incoming && note.title !== incoming.question && (
+                <div className="dn-context-controls">
+                  <p>已保留原草稿。新问题为“{incoming.question}”</p>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => update('title', incoming.question)}
+                  >
+                    替换为带来的问题
+                  </button>
+                </div>
+              )}
               <label htmlFor="dn-title">
                 决策问题 <span>必填</span>
               </label>

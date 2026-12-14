@@ -1,0 +1,28 @@
+.profile-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 13px;
+  margin: 0 0 14px;
+  color: var(--muted);
+  min-width: 0;
+}
+.profile-picker label {
+  max-width: 100%;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.profile-picker select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+}
+.profile-picker [role='alert'] {
+  flex-basis: 100%;
+  color: #e6b18b;
+}

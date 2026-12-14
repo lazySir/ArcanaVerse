@@ -605,33 +605,6 @@
 .today-footnote a {
   color: var(--gold);
 }
-.home-today-entry {
-  display: flex;
-  justify-content: space-between;
-  gap: 22px;
-  align-items: center;
-  padding: 22px 25px;
-  margin-bottom: 32px;
-  border: 1px solid #cfb57d55;
-  background: linear-gradient(110deg, #cfb57d0b, #152118);
-  border-radius: 9px;
-}
-.home-today-entry > div {
-  min-width: 0;
-}
-.home-today-entry h2 {
-  font-size: 23px;
-  margin: 8px 0;
-}
-.home-today-entry p {
-  margin: 0;
-  font-size: 14px;
-  color: #b3c0ae;
-  line-height: 1.8;
-}
-.home-today-entry .button {
-  flex-shrink: 0;
-}
 @media (max-width: 950px) {
   .today-columns {
     grid-template-columns: 1fr;
@@ -715,17 +688,5 @@
   .today-calendar p {
     font-size: 13px;
     gap: 8px 13px;
-  }
-  .home-today-entry {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 20px;
-    margin-top: -5px;
-  }
-  .home-today-entry h2 {
-    font-size: 22px;
-  }
-  .home-today-entry .button {
-    align-self: flex-start;
   }
 }

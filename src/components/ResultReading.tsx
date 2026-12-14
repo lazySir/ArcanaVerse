@@ -1,83 +1,15 @@
+import { useState } from 'react';
 import { ArrowUpRight, BookOpenText, Check, Compass, Sparkles } from 'lucide-react';
 import { explainResult } from '../engine/interpretation';
+import { ReadingGuide } from './ReadingGuide';
+import { ReportActions } from './ReportActions';
 import './result-reading.css';
 
-type Reading = NonNullable<ReturnType<typeof explainResult>>;
-
+import { isSavedReading } from '../engine/reading-guide';
+export { isSavedReading };
 function isObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
-
-function isText(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isTextList(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isText);
-}
-
-function isSourceUrl(value: unknown): value is string {
-  if (!isText(value)) return false;
-  if (value === '#/sources') return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
-/** Saved interpretations keep their original rules and must be safe to render after import. */
-export function isSavedReading(value: unknown, toolId: string): value is Reading {
-  if (
-    !isObject(value) ||
-    value.toolId !== toolId ||
-    !isText(value.version) ||
-    !isText(value.title) ||
-    !isText(value.summary) ||
-    !isText(value.boundary) ||
-    !isTextList(value.nextSteps) ||
-    !Array.isArray(value.items) ||
-    !Array.isArray(value.sources)
-  )
-    return false;
-
-  if (
-    'conclusion' in value &&
-    (!isObject(value.conclusion) ||
-      !isText(value.conclusion.verdict) ||
-      !isTextList(value.conclusion.suitable) ||
-      value.conclusion.suitable.length === 0 ||
-      !isTextList(value.conclusion.avoid) ||
-      value.conclusion.avoid.length === 0)
-  )
-    return false;
-
-  if (
-    !value.sources.every(
-      (source) =>
-        isObject(source) &&
-        isText(source.id) &&
-        isText(source.title) &&
-        isSourceUrl(source.url) &&
-        isText(source.scope),
-    )
-  )
-    return false;
-
-  const sourceIds = new Set(value.sources.map((source) => (source as { id: string }).id));
-  return value.items.every(
-    (item) =>
-      isObject(item) &&
-      isText(item.id) &&
-      isText(item.title) &&
-      isText(item.explanation) &&
-      isTextList(item.evidence) &&
-      isTextList(item.sourceIds) &&
-      item.sourceIds.every((id) => sourceIds.has(id)),
-  );
-}
-
 export function withResultReading(toolId: string, data: unknown) {
   const reading = explainResult(toolId, data);
   if (!reading || !data || typeof data !== 'object' || Array.isArray(data)) return data;
@@ -88,11 +20,16 @@ export default function ResultReading({
   toolId,
   data,
   savedReading,
+  hideGuide = false,
+  hideActions = false,
 }: {
   toolId: string;
   data: unknown;
   savedReading?: unknown;
+  hideGuide?: boolean;
+  hideActions?: boolean;
 }) {
+  const [detail, setDetail] = useState<'concise' | 'pro'>('pro');
   const question =
     isObject(data) && typeof data.question === 'string' ? data.question.trim().slice(0, 500) : '';
   if (savedReading !== undefined && !isSavedReading(savedReading, toolId)) {
@@ -149,19 +86,33 @@ export default function ResultReading({
           </p>
         )}
       </header>
+      <div className="rr-detail-bar">
+        <div className="rr-detail-switch" role="group" aria-label="解读详略">
+          <span>阅读方式</span>
+          <button type="button" aria-pressed={detail === 'concise'} onClick={() => setDetail('concise')}>
+            精简
+          </button>
+          <button type="button" aria-pressed={detail === 'pro'} onClick={() => setDetail('pro')}>
+            专业
+          </button>
+        </div>
+        <small>{detail === 'pro' ? '显示证据与来源范围。' : '先看主题和行动，证据可随时切回专业。'}</small>
+      </div>
       <div className="rr-insights">
         {reading.items.map((item) => (
           <article className="rr-insight" key={item.id}>
             <h4>{item.title}</h4>
             <p>{item.explanation}</p>
-            <div className="rr-evidence">
-              <span>为什么这样读</span>
-              <ul>
-                {item.evidence.map((evidence) => (
-                  <li key={evidence}>{evidence}</li>
-                ))}
-              </ul>
-            </div>
+            {detail === 'pro' && (
+              <div className="rr-evidence">
+                <span>为什么这样读</span>
+                <ul>
+                  {item.evidence.map((evidence) => (
+                    <li key={evidence}>{evidence}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </article>
         ))}
       </div>
@@ -201,6 +152,8 @@ export default function ResultReading({
         </div>
         <small className="rr-version">解读规则 {reading.version}</small>
       </details>
+      {!hideGuide && <ReadingGuide reading={reading} />}
+      {!hideActions && <ReportActions reading={reading} />}
     </section>
   );
 }

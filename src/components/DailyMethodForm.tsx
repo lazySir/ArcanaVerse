@@ -1,7 +1,13 @@
+import { useQuestion } from '../lib/question';
+import { personalChart } from '../engine/personal-calendar';
+import type { Profile } from '../lib/profiles';
+import ProfilePicker from './ProfilePicker';
+import { ReadingGuide } from './ReadingGuide';
+import { ReportActions } from './ReportActions';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowRight, ScrollText, Sparkles } from 'lucide-react';
-import { baziDaily, meihuaDaily, tarotDaily } from '../engine/method-daily';
+import { baziReadingForDate, baziDaily, meihuaDaily, tarotDaily } from '../engine/method-daily';
 import type { DailyMethod, MethodDailyReading } from '../engine/method-daily';
 import { preferredScrollBehavior } from '../lib/motion';
 import { dateInDailyZone } from '../engine/daily';
@@ -160,6 +166,8 @@ export function DailyMethodResult({
         </button>
       )}
       <p className="dm-boundary">{scope}</p>
+      <ReadingGuide reading={reading.reading} />
+      <ReportActions reading={reading.reading} />
       <details className="dm-evidence">
         <summary>查看本次测算依据</summary>
         <p>{reading.boundary}</p>
@@ -168,7 +176,13 @@ export function DailyMethodResult({
             <li key={index}>{text}</li>
           ))}
         </ul>
-        <ResultReading toolId={toolId} data={reading.raw} savedReading={reading.reading} />
+        <ResultReading
+          hideGuide
+          hideActions
+          toolId={toolId}
+          data={reading.raw}
+          savedReading={reading.reading}
+        />
         <small>测算版本 {reading.version}</small>
       </details>
       <details className="dm-raw">
@@ -190,14 +204,18 @@ export default function DailyMethodForm({
   onReadingChange: (reading: MethodDailyReading | null) => void;
   onUseAction: (text: string) => void;
 }) {
-  const [method, setMethod] = useState<DailyMethod | null>(null);
+  const incoming = useQuestion('today');
+  const [profile, setProfile] = useState<Profile>();
+  const [method, setMethod] = useState<DailyMethod | null>(incoming?.method ?? null);
   const [birthDate, setBirthDate] = useState('');
   const [time, setTime] = useState('');
   const [daySect, setDaySect] = useState<1 | 2>(2);
-  const [tarotQuestion, setTarotQuestion] = useState('');
-  const [focus, setFocus] = useState<ReadingFocus>('work');
+  const [tarotQuestion, setTarotQuestion] = useState(incoming?.method === 'tarot' ? incoming.question : '');
+  const [focus, setFocus] = useState<ReadingFocus>(incoming?.focus ?? 'work');
   const [tarotSetup, setTarotSetup] = useState(createTarotSetup);
-  const [meihuaQuestion, setMeihuaQuestion] = useState('');
+  const [meihuaQuestion, setMeihuaQuestion] = useState(
+    incoming?.method === 'meihua' ? incoming.question : '',
+  );
   const [upperSeed, setUpperSeed] = useState('');
   const [lowerSeed, setLowerSeed] = useState('');
   const [error, setError] = useState('');
@@ -229,7 +247,9 @@ export default function DailyMethodForm({
     try {
       let result: MethodDailyReading;
       if (method === 'bazi') {
-        result = baziDaily(date, { date: birthDate, time, daySect });
+        result = profile
+          ? baziReadingForDate(date, personalChart(profile))
+          : baziDaily(date, { date: birthDate, time, daySect });
       } else if (method === 'tarot') {
         if (!tarotQuestion.trim()) throw new Error('先写下今天想问的事，再抽牌。');
         result = tarotDaily(date, { question: tarotQuestion, focus, ...prepareTarotInput(tarotSetup) });
@@ -289,51 +309,83 @@ export default function DailyMethodForm({
           <p className="dm-form-range">本次看 {date} 这一天</p>
           {method === 'bazi' && (
             <>
-              <div className="dm-field-grid">
-                <label className="field">
-                  <span>出生日期 · 公历东八区</span>
-                  <input
-                    type="date"
-                    required
-                    min="1901-01-01"
-                    max={latestBirthDate}
-                    value={birthDate}
-                    onChange={(event) => {
+              <ProfilePicker
+                onPick={(p) => {
+                  invalidate();
+                  setProfile(p);
+                }}
+              />
+              {profile ? (
+                <div className="dm-form-note">
+                  <p>
+                    已带入 {profile.date} {profile.time} · {profile.timeZone} ·{' '}
+                    {profile.clockBasis === 'utc8'
+                      ? '东八区标准时'
+                      : profile.clockBasis === 'apparentSolar'
+                        ? '真太阳时'
+                        : '地方平太阳时'}{' '}
+                    · {profile.daySect === 2 ? '00:00' : '23:00'} 换日
+                  </p>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
                       invalidate();
-                      setBirthDate(event.target.value);
-                    }}
-                  />
-                </label>
-                <label className="field">
-                  <span>出生时间 · 东八区</span>
-                  <input
-                    type="time"
-                    required
-                    value={time}
-                    onChange={(event) => {
-                      invalidate();
-                      setTime(event.target.value);
-                    }}
-                  />
-                </label>
-                <label className="field">
-                  <span>换日规则</span>
-                  <select
-                    value={daySect}
-                    onChange={(event) => {
-                      invalidate();
-                      setDaySect(Number(event.target.value) as 1 | 2);
+                      setProfile(undefined);
                     }}
                   >
-                    <option value="2">00:00 换日</option>
-                    <option value="1">23:00 换日</option>
-                  </select>
-                </label>
-              </div>
-              <p className="dm-form-note">
-                请填写自己的出生资料；时刻按东八区钟表时间使用。海外出生可先
-                <a href="#/workshop/time">换算时间</a>。资料随本次测算保留在本机。
-              </p>
+                    改为手动填写
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="dm-field-grid">
+                    <label className="field">
+                      <span>出生日期 · 公历东八区</span>
+                      <input
+                        type="date"
+                        required
+                        min="1901-01-01"
+                        max={latestBirthDate}
+                        value={birthDate}
+                        onChange={(event) => {
+                          invalidate();
+                          setBirthDate(event.target.value);
+                        }}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>出生时间 · 东八区</span>
+                      <input
+                        type="time"
+                        required
+                        value={time}
+                        onChange={(event) => {
+                          invalidate();
+                          setTime(event.target.value);
+                        }}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>换日规则</span>
+                      <select
+                        value={daySect}
+                        onChange={(event) => {
+                          invalidate();
+                          setDaySect(Number(event.target.value) as 1 | 2);
+                        }}
+                      >
+                        <option value="2">00:00 换日</option>
+                        <option value="1">23:00 换日</option>
+                      </select>
+                    </label>
+                  </div>
+                  <p className="dm-form-note">
+                    请填写自己的出生资料；时刻按东八区钟表时间使用。海外出生可先
+                    <a href="#/workshop/time">换算时间</a>。资料随本次测算保留在本机。
+                  </p>
+                </>
+              )}
               <button className="button primary" type="submit">
                 排出八字，看今日 <ArrowRight size={16} aria-hidden="true" />
               </button>

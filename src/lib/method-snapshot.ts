@@ -1,3 +1,4 @@
+import { validDailyDate } from './daily-date';
 import type { MethodDailyReading } from '../engine/method-daily';
 import type { Reading } from '../engine/interpretation';
 import { getTarotSpread } from '../engine/tarot-spreads';
@@ -9,13 +10,6 @@ const text = (value: unknown, limit = 2400): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
 const texts = (value: unknown, max = 32, limit = 2400): value is string[] =>
   Array.isArray(value) && value.length <= max && value.every((item) => text(item, limit));
-
-function validDate(value: unknown): value is string {
-  if (!text(value, 10) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split('-').map(Number);
-  const actual = new Date(Date.UTC(year, month - 1, day));
-  return year >= 1901 && year <= 2099 && actual.toISOString().slice(0, 10) === value;
-}
 
 function boundedTree(value: unknown): boolean {
   const pending: { value: unknown; depth: number }[] = [{ value, depth: 0 }];
@@ -64,8 +58,14 @@ function renderableRaw(raw: Record<string, unknown>, method: string, date: strin
     const input = raw.input;
     return (
       object(input) &&
-      validDate(input.date) &&
-      input.date <= date &&
+      validDailyDate(input.date) &&
+      (input.calendarInput === undefined
+        ? input.date <= date
+        : object(input.calendarInput) &&
+          validDailyDate(input.calendarInput.date) &&
+          input.calendarInput.date <= date &&
+          text(input.calendarInput.time, 5) &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(input.calendarInput.time)) &&
       text(input.time, 5) &&
       /^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) &&
       (input.gender === undefined || ['male', 'female'].includes(input.gender as string)) &&
@@ -183,7 +183,7 @@ export function parseMethodSnapshot(value: unknown): MethodDailyReading | null {
     !object(value) ||
     !['bazi', 'tarot', 'meihua'].includes(value.method as string) ||
     !text(value.version, 200) ||
-    !validDate(value.date) ||
+    !validDailyDate(value.date) ||
     !text(value.title, 300) ||
     !text(value.verdict) ||
     !texts(value.suitable, 12, 500) ||

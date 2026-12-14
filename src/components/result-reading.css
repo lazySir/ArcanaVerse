@@ -120,6 +120,43 @@
   color: #aebcac;
   font-size: 12px;
 }
+.rr-detail-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 26px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #0d151078;
+}
+.rr-detail-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rr-detail-switch button {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  color: #c4cfbf;
+  font-size: 12px;
+}
+.rr-detail-switch button:hover,
+.rr-detail-switch button[aria-pressed='true'] {
+  border-color: var(--gold-dim);
+  background: #cfb57d12;
+  color: var(--gold-bright);
+}
+.rr-detail-bar > small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: right;
+}
 .rr-insights {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
@@ -310,5 +347,169 @@
   .rr-source-list small,
   .rr-sources > p {
     font-size: 13px;
+  }
+  .rr-detail-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-inline: 18px;
+  }
+  .rr-detail-bar > small {
+    text-align: left;
+  }
+}
+
+.reading-guide {
+  padding: 18px 26px 22px;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, #cfb57d08, #0d151018);
+}
+.rg-top,
+.rg-questions,
+.rg-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.rg-top {
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.rg-top h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold-bright);
+  font-size: 15px;
+  font-weight: 500;
+}
+.rg-top a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  color: var(--gold);
+  font-size: 13px;
+}
+.rg-caption {
+  margin: 8px 0 13px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.rg-questions button {
+  flex: 1 1 145px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+  background: #111713;
+  color: #d4ddcf;
+  font-size: 13px;
+  text-align: left;
+}
+.rg-questions button:hover,
+.rg-questions button[aria-expanded='true'] {
+  border-color: var(--gold-dim);
+  background: #cfb57d12;
+  color: var(--gold-bright);
+}
+.rg-answer {
+  display: grid;
+  gap: 11px;
+  margin-top: 13px;
+  padding: 15px;
+  border: 1px solid #cfb57d38;
+  border-radius: 8px;
+  background: #0d1510b3;
+  color: #d2d9cc;
+  font-size: 14px;
+  line-height: 1.85;
+}
+.rg-answer > div[aria-live] {
+  min-width: 0;
+}
+.rg-lead {
+  margin: 0 0 10px;
+  color: #e2e8dc;
+}
+.rg-picker {
+  display: grid;
+  gap: 7px;
+  color: var(--gold);
+  font-size: 12px;
+}
+.rg-picker select {
+  min-height: 44px;
+  width: 100%;
+}
+.rg-lines {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
+}
+.rg-source {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.rg-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-bright);
+}
+.rg-source small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rg-caution {
+  margin: 0;
+  padding: 9px 11px;
+  border-left: 2px solid #c49778;
+  color: #e0c0a9;
+  font-size: 12px;
+}
+.rg-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rg-sides > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #111713;
+}
+.rg-sides strong {
+  color: var(--gold);
+  font-weight: 500;
+}
+.rg-sides p {
+  margin-top: 5px;
+  line-height: 1.8;
+}
+.rg-sides small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.rg-answer details {
+  margin-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.rg-answer summary {
+  min-height: 42px;
+  padding-block: 10px;
+  color: var(--gold);
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .reading-guide {
+    padding: 18px 18px 20px;
+  }
+  .rg-sides {
+    grid-template-columns: 1fr;
   }
 }

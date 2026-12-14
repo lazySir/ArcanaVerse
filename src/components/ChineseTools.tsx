@@ -1,3 +1,4 @@
+import ProfilePicker, { profileSettings } from './ProfilePicker';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowRight, BookmarkPlus, Check, ChevronDown, CircleHelp, Sparkles } from 'lucide-react';
@@ -145,6 +146,21 @@ function ChineseWorkspace({ tool, onSave }: Props) {
               : '以传统安星规则绘制命盘，自由切换流派与运限观察日期。'}
         </p>
       </div>
+      <ProfilePicker
+        needsGender={mode !== 'calendar'}
+        onPick={(p) => {
+          setCalendarInputMode('solar');
+          setDate(p.date);
+          setTime(p.time);
+          if (p.gender) setGender(p.gender);
+          setDaySect(p.daySect);
+          setLuckSect(p.luckSect);
+          setTimeSettings(profileSettings(p));
+          setError('');
+          setSaved(false);
+          setResult(null);
+        }}
+      />
       <form
         className="tool-form"
         onSubmit={submit}

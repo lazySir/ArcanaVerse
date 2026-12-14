@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "lang": "zh-CN",
+  "name": "ArcanaVerse · 万象之间",
+  "short_name": "万象之间",
+  "description": "在本机排盘、阅读解读，记录每一次探索。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1110",
+  "theme_color": "#0d1110",
+  "icons": [
+    { "src": "./arcana-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./arcana-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./arcana-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
