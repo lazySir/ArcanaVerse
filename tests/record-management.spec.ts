@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 const key = 'arcanaverse.records.v1';
 const records = [
@@ -138,11 +139,17 @@ test('corrupt local data blocks a restore and remains available to export', asyn
   await page.goto('/#/records');
   await page.evaluate((key) => localStorage.setItem(key, '{damaged'), key);
   await page.reload();
-  await page.getByLabel('选择探索记录备份').setInputFiles(backup([records[1]]));
-  await expect(page.getByRole('alert')).toContainText('现有记录');
+  const recovery = page.getByRole('region', { name: '探索记录读取异常' });
+  const restore = page.getByRole('region', { name: '探索记录备份恢复' });
+  await expect(recovery.getByRole('alert')).toContainText('已暂停保存和删除');
+  await restore.getByLabel('选择探索记录备份').setInputFiles(backup([records[1]]));
+  await expect(restore.getByRole('alert')).toContainText('本次导入已停止');
+  await expect(restore.getByRole('region', { name: '导入预览' })).toHaveCount(0);
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出本机原始数据', exact: true }).click();
-  expect((await downloaded).suggestedFilename()).toContain('raw');
+  const download = await downloaded;
+  expect(download.suggestedFilename()).toBe('ArcanaVerse-records-raw.json');
+  expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toEqual({ key, raw: '{damaged' });
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe('{damaged');
 });
 
