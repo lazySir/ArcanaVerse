@@ -45,6 +45,7 @@ try {
       'space/calendar',
       'space/timeline',
       'space/relationships',
+      'space/actions',
       'space/review',
       'space/learn',
       'space/backup',
@@ -62,6 +63,7 @@ try {
       });
       const target = {
         'space/learn': '.learning-room',
+        'space/actions': '.action-review',
         'space/review': '.month-review',
         'space/relationships': '.pair-report',
         'space/backup': '.backup-vault',

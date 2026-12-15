@@ -4,6 +4,7 @@ import {
   DAILY_ENTRIES_KEY,
   DAILY_PROFILE_KEY,
   parseDailyEntries,
+  parseDailyDrafts,
   parseDailyProfile,
 } from './daily';
 import {
@@ -12,7 +13,7 @@ import {
   DECISION_RECOVERY_KEY,
   DECISION_STORE_MAX,
   decisionStoreNeedsRecovery,
-  parseDecision,
+  parseDecisionDraft,
   type DecisionNote,
 } from './decisions';
 import { FEEDBACK_KEY, parseFeedback } from './month-review';
@@ -79,13 +80,11 @@ function decisions(raw: string | null): DecisionNote[] {
   if (raw === null) return [];
   // The editor's tolerant reader can discard invalid items. Validate the entire array first.
   check(!decisionStoreNeedsRecovery(raw));
-  const notes: DecisionNote[] = JSON.parse(raw);
-  check(new Set(notes.map((note) => note.id)).size === notes.length);
-  return notes;
+  return JSON.parse(raw);
 }
 
-function days(raw: string | null) {
-  const parsed = parseDailyEntries(raw);
+function days(raw: string | null, drafts = false) {
+  const parsed = drafts ? parseDailyDrafts(raw) : parseDailyEntries(raw);
   // Keep original snapshots and any historical metadata when adding other dates.
   return raw === null ? parsed : (JSON.parse(raw) as typeof parsed);
 }
@@ -99,7 +98,7 @@ const readers = {
   },
   [BOOKMARK_KEY]: parseBookmarks,
   [DAILY_ENTRIES_KEY]: days,
-  [DAILY_DRAFT_KEY]: days,
+  [DAILY_DRAFT_KEY]: (raw: string | null) => days(raw, true),
   [DAILY_PROFILE_KEY]: (raw: string | null) => {
     if (raw === null) return null;
     const date = parseDailyProfile(raw);
@@ -109,10 +108,7 @@ const readers = {
   [DECISION_KEY]: decisions,
   [DECISION_DRAFT_KEY]: (raw: string | null) => {
     if (raw === null) return null;
-    check(raw.length < 200_000);
-    const draft = parseDecision(JSON.parse(raw), true);
-    check(draft);
-    return draft;
+    return parseDecisionDraft(raw);
   },
   // This slot intentionally preserves a damaged original, never live decision data.
   [DECISION_RECOVERY_KEY]: (raw: string | null) => {

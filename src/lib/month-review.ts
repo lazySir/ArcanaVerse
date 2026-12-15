@@ -1,3 +1,4 @@
+import { snapshotKey } from './snapshot-key';
 import { toolDefinitions } from '../data/tools';
 import { dateInDailyZone } from '../engine/daily';
 import { readHexagram, TRIGRAMS } from '../engine/divination';
@@ -71,16 +72,9 @@ export function parseFeedback(raw: string | null): Feedback[] {
 
 // A local change detector, not an authenticity check. Journal text and updatedAt may change
 // without changing a reading. Do not duplicate birth data or questions in the feedback store.
-function readingKeyFor(entry: DayEntry): string {
+export function readingKeyFor(entry: DayEntry): string {
   const snapshot = JSON.stringify(entry.methodReading ?? [entry.reading ?? null, entry.cardId]);
-  let left = 0x811c9dc5,
-    right = 0x9e3779b9;
-  for (let i = 0; i < snapshot.length; i++) {
-    left = Math.imul(left ^ snapshot.charCodeAt(i), 0x01000193);
-    right = Math.imul(right ^ snapshot.charCodeAt(i), 0x5bd1e995);
-  }
-  const hex = (n: number) => (n >>> 0).toString(16).padStart(8, '0');
-  return hex(left) + hex(right);
+  return snapshotKey(snapshot);
 }
 
 export type StoreFailure =
@@ -184,20 +178,26 @@ export type ReviewData = {
 export function readReviewData(): StoreFailure | { status: 'ok'; data: ReviewData } {
   const records = readStore(STORAGE_KEY, savedRecords);
   if (records.status !== 'ok') return records;
+  const actions = readActionData();
+  if (actions.status !== 'ok') return actions;
+  return { status: 'ok', data: { records: records.data, ...actions.data } };
+}
+
+export type ActionData = Omit<ReviewData, 'records'>;
+
+export function readActionData(): StoreFailure | { status: 'ok'; data: ActionData } {
   const days = readStore(DAILY_ENTRIES_KEY, parseDailyEntries);
   if (days.status !== 'ok') return days;
   const decisions = readStore(DECISION_KEY, (raw) => {
     if (decisionStoreNeedsRecovery(raw)) throw new Error();
-    const notes = parseDecisions(raw);
-    if (new Set(notes.map((note) => note.id)).size !== notes.length) throw new Error();
-    return notes;
+    return parseDecisions(raw);
   });
   if (decisions.status !== 'ok') return decisions;
   const feedback = readStore(FEEDBACK_KEY, parseFeedback);
   if (feedback.status !== 'ok') return feedback;
   return {
     status: 'ok',
-    data: { records: records.data, days: days.data, decisions: decisions.data, feedback: feedback.data },
+    data: { days: days.data, decisions: decisions.data, feedback: feedback.data },
   };
 }
 

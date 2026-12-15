@@ -1,3 +1,4 @@
+import { snapshotKey } from './snapshot-key';
 import type { SavedRecord } from './storage';
 
 export const DECISION_KEY = 'arcanaverse.decisions.v1';
@@ -5,6 +6,7 @@ export const DECISION_DRAFT_KEY = 'arcanaverse.decisions.draft.v1';
 export const DECISION_RECOVERY_KEY = 'arcanaverse.decisions.recovery.v1';
 export const DECISION_LIMIT = 100;
 export const DECISION_STORE_MAX = 4_000_000;
+export const DECISION_DRAFT_MAX = 200_000;
 export type DecisionOption = { name: string; benefits: string; costs: string };
 export type DecisionNote = {
   id: string;
@@ -66,7 +68,7 @@ export function parseDecision(value: unknown, draft = false): DecisionNote | und
   let linkedRecord: DecisionNote['linkedRecord'];
   if (value.linkedRecord !== undefined) {
     const linked = value.linkedRecord;
-    if (!object(linked) || !text(linked.id, 100) || !text(linked.title, 200) || !text(linked.tool, 100))
+    if (!object(linked) || !text(linked.id, 200) || !text(linked.title, 200) || !text(linked.tool, 100))
       return;
     linkedRecord = { id: linked.id, title: linked.title, tool: linked.tool };
   }
@@ -112,12 +114,34 @@ export function decisionStoreNeedsRecovery(raw: string | null): boolean {
     return (
       !Array.isArray(values) ||
       values.length > DECISION_LIMIT ||
-      values.some((value) => !parseDecision(value))
+      values.some((value) => !parseDecision(value)) ||
+      new Set(values.map((value) => value.id)).size !== values.length
     );
   } catch {
     return true;
   }
 }
+// parseDecision emits keys in a stable order regardless of how a note was originally serialized.
+export function decisionVersion(note?: DecisionNote): string | null {
+  return note ? snapshotKey(JSON.stringify(parseDecision(note))) : null;
+}
+
+export function parseDecisionDraft(raw: string) {
+  if (raw.length >= DECISION_DRAFT_MAX) throw new Error('手记草稿过大。');
+  const value = JSON.parse(raw);
+  const note = parseDecision(value, true);
+  if (!note) throw new Error('无法读取手记草稿。');
+  const base: unknown = value.baseVersion;
+  if (
+    base !== undefined &&
+    base !== null &&
+    base !== 'unknown' &&
+    (typeof base !== 'string' || !/^[a-f0-9]{16}$/.test(base))
+  )
+    throw new Error('无法识别手记草稿的原始版本。');
+  return { note, baseVersion: base };
+}
+
 export function createDecision(toolId?: string, record?: SavedRecord): DecisionNote {
   const now = new Date().toISOString();
   return {

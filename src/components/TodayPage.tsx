@@ -11,19 +11,23 @@ import {
   DAILY_ENTRIES_KEY,
   DAILY_PROFILE_KEY,
   emptyDay,
+  dayVersion,
+  parseDailyDrafts,
+  type DailyDraft,
   parseDailyEntries,
   parseDailyProfile,
   upsertDay,
   validDailyDate,
 } from '../lib/daily';
 import type { DayEntry } from '../lib/daily';
+import { sameSnapshot } from '../lib/record-transfer';
 import { downloadJson } from '../lib/storage';
 import { preferredScrollBehavior } from '../lib/motion';
 import ResultReading from './ResultReading';
 import DailyMethodForm, { DailyMethodResult } from './DailyMethodForm';
 import './today.css';
 
-let memoryDrafts: DayEntry[] = [];
+let memoryDrafts: DailyDraft[] = [];
 let memoryDraftsPersisted = true;
 function protectUnstoredDaily(event: BeforeUnloadEvent) {
   if (memoryDraftsPersisted || memoryDrafts.length === 0) return;
@@ -36,7 +40,7 @@ import.meta.hot?.dispose(() => window.removeEventListener('beforeunload', protec
 function loadLocal() {
   let birthDate: string | undefined;
   let entries: DayEntry[] = [],
-    drafts: DayEntry[] = [];
+    drafts: DailyDraft[] = [];
   const failures: string[] = [];
   for (const key of [DAILY_PROFILE_KEY, DAILY_ENTRIES_KEY, DAILY_DRAFT_KEY]) {
     try {
@@ -46,7 +50,7 @@ function loadLocal() {
         if (birthDate && birthDate > dateInDailyZone()) birthDate = undefined;
         if (raw && !birthDate) failures.push('出生日期资料无法读取，请重新填写。');
       } else if (key === DAILY_ENTRIES_KEY) entries = parseDailyEntries(raw);
-      else drafts = parseDailyEntries(raw);
+      else drafts = parseDailyDrafts(raw);
     } catch (error) {
       failures.push(error instanceof Error ? error.message : '本机数据读取失败，请导出当前内容留存。');
     }
@@ -58,7 +62,7 @@ function loadLocal() {
   return { birthDate, entries, drafts, error: failures.join(' ') };
 }
 
-export default function TodayPage({ initialDate }: { initialDate?: string }) {
+export default function TodayPage({ initialDate, review }: { initialDate?: string; review?: boolean }) {
   const [initial] = useState(loadLocal);
   const [today, setToday] = useState(() => dateInDailyZone());
   const [date, setDate] = useState(initialDate || today);
@@ -70,9 +74,10 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
   const [drafts, setDrafts] = useState(initial.drafts);
   const [error, setError] = useState(initial.error);
   const [status, setStatus] = useState('');
-  const [deleting, setDeleting] = useState('');
+  const [deleting, setDeleting] = useState<DayEntry>();
+  const [conflict, setConflict] = useState<{ date: string; saved?: DayEntry }>();
   const insight = useMemo(() => dailyInsight(date), [date]);
-  const entry =
+  const entry: DailyDraft =
     drafts.find((item) => item.date === date) || entries.find((item) => item.date === date) || emptyDay(date);
   const card = TAROT_DECK.find((item) => item.id === entry.cardId);
   const activeReading = currentReading?.date === date ? currentReading.reading : null;
@@ -80,6 +85,16 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
   const priorReading = activeReading ? undefined : entry.methodReading;
   const isToday = date === today;
   const week = useMemo(() => weeklyReview(entries, date, today), [entries, date, today]);
+
+  useEffect(() => {
+    if (!review || !initialDate || !initial.entries.some((item) => item.date === initialDate)) return;
+    const frame = requestAnimationFrame(() => {
+      const field = document.getElementById('daily-reflection');
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [review, initialDate, initial]);
 
   function openReflection(day: string) {
     setCurrentReading(null);
@@ -100,6 +115,7 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
       const old = previous;
       previous = current;
       setToday(current);
+      if (review && initialDate === old) return;
       setCurrentReading((value) => (value?.date === old ? null : value));
       setDate((value) => (value === old ? current : value));
     };
@@ -111,26 +127,31 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
       window.removeEventListener('focus', tick);
       document.removeEventListener('visibilitychange', tick);
     };
-  }, []);
+  }, [review, initialDate]);
 
   function updateEntry(patch: Partial<Pick<DayEntry, 'action' | 'reflection' | 'cardId' | 'methodReading'>>) {
     let current = entry;
     try {
-      const latest = parseDailyEntries(localStorage.getItem(DAILY_DRAFT_KEY)).find(
+      const latest = parseDailyDrafts(localStorage.getItem(DAILY_DRAFT_KEY)).find(
         (item) => item.date === date,
       );
       if (latest && !memoryDrafts.some((item) => item.date === date)) current = latest;
     } catch {
       /* Keep editing in memory when the stored draft cannot be read. */
     }
-    const updated = { ...current, ...patch, updatedAt: new Date().toISOString() };
+    const updated = {
+      ...current,
+      ...patch,
+      updatedAt: new Date().toISOString(),
+      baseVersion: current.baseVersion === undefined ? dayVersion(savedEntry) : current.baseVersion,
+    };
     const next = [updated, ...drafts.filter((item) => item.date !== date)];
     setDrafts(next);
     memoryDrafts = [updated, ...memoryDrafts.filter((item) => item.date !== date)];
     memoryDraftsPersisted = false;
     setStatus('');
     try {
-      const latest = parseDailyEntries(localStorage.getItem(DAILY_DRAFT_KEY));
+      const latest = parseDailyDrafts(localStorage.getItem(DAILY_DRAFT_KEY));
       const merged = [
         ...memoryDrafts,
         ...latest.filter((item) => !memoryDrafts.some((current) => current.date === item.date)),
@@ -149,28 +170,49 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
   }
   function saveDay() {
     try {
-      const latest = parseDailyEntries(localStorage.getItem(DAILY_ENTRIES_KEY));
-      const latestDrafts = parseDailyEntries(localStorage.getItem(DAILY_DRAFT_KEY));
+      const raw = localStorage.getItem(DAILY_ENTRIES_KEY);
+      const latest = parseDailyEntries(raw);
+      const latestDrafts = parseDailyDrafts(localStorage.getItem(DAILY_DRAFT_KEY));
       const current =
         memoryDrafts.find((item) => item.date === date) ||
         latestDrafts.find((item) => item.date === date) ||
         entry;
+      const original = latest.find((item) => item.date === date);
+      const { baseVersion, ...content } = current;
+      const version = dayVersion(original);
+      if (version !== dayVersion(savedEntry) || (baseVersion !== undefined && baseVersion !== version)) {
+        setConflict({ date, saved: original });
+        setStatus('');
+        return;
+      }
       const next = upsertDay(latest, {
-        ...current,
+        ...content,
         updatedAt: new Date().toISOString(),
-        methodReading: activeReading || latest.find((item) => item.date === date)?.methodReading,
+        methodReading: activeReading || original?.methodReading,
       });
-      localStorage.setItem(DAILY_ENTRIES_KEY, JSON.stringify(next));
-      setEntries(next);
+      const serializedEntries = JSON.stringify(next);
+      const persisted = parseDailyEntries(serializedEntries);
+      if (localStorage.getItem(DAILY_ENTRIES_KEY) !== raw) throw new Error('记录刚刚发生变化，请重新核对。');
+      localStorage.setItem(DAILY_ENTRIES_KEY, serializedEntries);
+      setConflict(undefined);
+      setEntries(persisted);
       const remaining = drafts.filter((item) => item.date !== date);
       setDrafts(remaining);
       memoryDrafts = memoryDrafts.filter((item) => item.date !== date);
       memoryDraftsPersisted = false;
       try {
-        const latestDrafts = parseDailyEntries(localStorage.getItem(DAILY_DRAFT_KEY));
+        const remainingDrafts = parseDailyDrafts(localStorage.getItem(DAILY_DRAFT_KEY));
+        const draft = latestDrafts.find((item) => item.date === date);
+        if (
+          !sameSnapshot(
+            draft,
+            remainingDrafts.find((item) => item.date === date),
+          )
+        )
+          throw new Error('草稿已有变化');
         const merged = [
           ...memoryDrafts,
-          ...latestDrafts.filter(
+          ...remainingDrafts.filter(
             (item) => item.date !== date && !memoryDrafts.some((draft) => draft.date === item.date),
           ),
         ];
@@ -187,6 +229,32 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
       setStatus(`${date} 的行动与回顾已保存到本机。`);
     } catch (failure) {
       setError(`保存未成功。${failure instanceof Error ? failure.message : '请导出当前内容留存。'}`);
+    }
+  }
+  function discardLocalDay() {
+    if (!conflict || conflict.date !== date) return;
+    try {
+      const latest = parseDailyEntries(localStorage.getItem(DAILY_ENTRIES_KEY));
+      const original = latest.find((day) => day.date === date);
+      const stored = parseDailyDrafts(localStorage.getItem(DAILY_DRAFT_KEY));
+      const draft = stored.find((day) => day.date === date);
+      const [visible] = parseDailyDrafts(JSON.stringify([entry]));
+      if (!sameSnapshot(original, conflict.saved) || (draft && !sameSnapshot(draft, visible))) {
+        setError('记录或草稿再次发生变化，未放弃任何内容。请先导出当前内容。');
+        return;
+      }
+      if (draft)
+        localStorage.setItem(DAILY_DRAFT_KEY, JSON.stringify(stored.filter((day) => day.date !== date)));
+      memoryDrafts = memoryDrafts.filter((day) => day.date !== date);
+      const fresh = loadLocal();
+      setEntries(fresh.entries);
+      setDrafts(fresh.drafts);
+      setCurrentReading(null);
+      setConflict(undefined);
+      setError(fresh.error);
+      setStatus('已重新读取本机记录。');
+    } catch {
+      setError('无法重新读取，请先导出当前内容。');
     }
   }
   function changeMethodReading(reading: MethodDailyReading | null) {
@@ -206,13 +274,22 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
     }
   }
   function removeDay() {
+    if (!deleting) return;
     try {
-      const next = parseDailyEntries(localStorage.getItem(DAILY_ENTRIES_KEY)).filter(
-        (item) => item.date !== deleting,
-      );
+      const raw = localStorage.getItem(DAILY_ENTRIES_KEY);
+      const latest = parseDailyEntries(raw);
+      if (
+        dayVersion(latest.find((item) => item.date === deleting.date)) !== dayVersion(deleting) ||
+        localStorage.getItem(DAILY_ENTRIES_KEY) !== raw
+      ) {
+        setDeleting(undefined);
+        setError('这一天的记录已在其他页面修改或删除，已取消删除。');
+        return;
+      }
+      const next = latest.filter((item) => item.date !== deleting.date);
       localStorage.setItem(DAILY_ENTRIES_KEY, JSON.stringify(next));
       setEntries(next);
-      setDeleting('');
+      setDeleting(undefined);
       setStatus('已删除所选回顾记录。');
     } catch {
       setError('删除未成功，原记录仍保留。');
@@ -244,8 +321,12 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
           <span className="eyebrow">A READING FOR YOUR DAY</span>
           <h1>{isToday ? '今日解读' : '日期解读'}</h1>
           <p>选一种测算方式，填下资料，再看看今天宜什么、忌什么。</p>
+          {review && date === initialDate && !savedEntry && (
+            <p role="alert">这一天的记录已删除或无法读取。</p>
+          )}
           <div className="personal-links">
             <a href={`#/space/calendar?date=${date}`}>个人日历</a>
+            <a href="#/space/actions">行动回顾</a>
             <a href="#/space/review">月度复盘</a>
           </div>
         </div>
@@ -287,7 +368,7 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
           </button>
         </div>
       )}
-      {status && (
+      {!review && status && (
         <p className="today-status" role="status">
           {status}
         </p>
@@ -403,11 +484,31 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
               onChange={(event) => updateEntry({ reflection: event.target.value })}
             />
           </label>
+          {conflict?.date === date && (
+            <div className="today-error" role="alert">
+              <p>这一天的记录已在其他页面修改或删除。本页内容仍保留，未覆盖本机版本。</p>
+              {conflict.saved && (
+                <details>
+                  <summary>查看本机版本</summary>
+                  <p>行动 · {conflict.saved.action || '未填写'}</p>
+                  <p>回顾 · {conflict.saved.reflection || '未填写'}</p>
+                </details>
+              )}
+              <button className="text-link" onClick={discardLocalDay}>
+                放弃本页修改并重新读取
+              </button>
+            </div>
+          )}
           <div className="today-journal-actions">
             <button className="button primary" onClick={saveDay}>
               <Check size={16} />
               保存这一天的记录
             </button>
+            {review && (
+              <a className="text-link" href="#/space/actions">
+                返回行动回顾
+              </a>
+            )}
             <button
               className="text-link"
               onClick={() =>
@@ -424,6 +525,11 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
               导出当前内容
             </button>
           </div>
+          {review && status && (
+            <p className="today-status" role="status">
+              {status}
+            </p>
+          )}
           <a className="text-link" href="#/decisions">
             需要比较方案？展开成决策手记 <ArrowRight size={14} />
           </a>
@@ -534,7 +640,7 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
                 <button
                   className="icon-button"
                   aria-label={`删除${item.date}的回顾记录`}
-                  onClick={() => setDeleting(item.date)}
+                  onClick={() => setDeleting(item)}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -544,11 +650,11 @@ export default function TodayPage({ initialDate }: { initialDate?: string }) {
         )}
         {deleting && (
           <div className="today-delete-confirm" role="alert">
-            <p>删除{deleting}已保存的回顾记录？当前页面内的草稿另行保留。</p>
+            <p>删除{deleting.date}已保存的回顾记录？当前页面内的草稿另行保留。</p>
             <button className="button" onClick={removeDay}>
               确认删除回顾记录
             </button>
-            <button className="text-link" onClick={() => setDeleting('')}>
+            <button className="text-link" onClick={() => setDeleting(undefined)}>
               保留记录
             </button>
           </div>

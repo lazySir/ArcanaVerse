@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   createDecision,
   decisionChecklist,
+  decisionVersion,
+  parseDecisionDraft,
   decisionStoreNeedsRecovery,
   parseDecision,
   parseDecisions,
@@ -88,4 +90,34 @@ describe('local decision notes', () => {
     expect(decisionStoreNeedsRecovery(JSON.stringify([note, { title: 'damaged' }]))).toBe(true);
     expect(decisionStoreNeedsRecovery('{broken')).toBe(true);
   });
+});
+
+it('treats duplicate decision IDs as damage even when both versions have valid fields', () => {
+  const note = { ...createDecision(), title: '比较两条路线' };
+  expect(decisionStoreNeedsRecovery(JSON.stringify([note, { ...note, title: '第二份内容' }]))).toBe(true);
+});
+it('retains valid full-length record references through a decision round trip', () => {
+  const record = {
+    id: 'a'.repeat(200),
+    title: '历史记录',
+    tool: 'tarot',
+    createdAt: '2026-12-14T00:00:00Z',
+    data: {},
+  };
+  const note = { ...createDecision(record.tool, record), title: '回看旧记录' };
+  expect(parseDecision(note)?.linkedRecord?.id).toBe(record.id);
+});
+
+it('keeps an edit tied to the saved content even with identical timestamps and reordered keys', () => {
+  const note = { ...createDecision(), title: '选哪一条路线？' };
+  const version = decisionVersion(note);
+  const { title, ...rest } = note;
+  expect(decisionVersion({ title, ...rest })).toBe(version);
+  expect(decisionVersion({ ...note, status: 'reviewed' })).not.toBe(version);
+  expect(parseDecisionDraft(JSON.stringify(note)).baseVersion).toBeUndefined();
+  expect(parseDecisionDraft(JSON.stringify({ ...note, baseVersion: version }))).toEqual({
+    note,
+    baseVersion: version,
+  });
+  expect(() => parseDecisionDraft(JSON.stringify({ ...note, baseVersion: 'bad' }))).toThrow();
 });

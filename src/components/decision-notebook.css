@@ -407,3 +407,33 @@
     font-size: 16px;
   }
 }
+.dn-review-actions,
+.dn-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.dn-review-actions span {
+  color: var(--green);
+}
+.dn-conflict-actions details {
+  flex: 1 1 100%;
+  width: 0;
+  line-height: 1.8;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.dn-conflict-actions summary {
+  padding: 10px 0;
+  cursor: pointer;
+  color: var(--gold);
+}
+.dn-conflict-actions p {
+  white-space: pre-wrap;
+}
+.dn-help {
+  overflow-wrap: anywhere;
+}

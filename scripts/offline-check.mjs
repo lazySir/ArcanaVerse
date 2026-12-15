@@ -172,6 +172,8 @@ try {
   const caches = await next.evaluate(() => window.caches.keys());
   expect(caches).toContain('arcanaverse-offline:another-scope:v1');
   expect(caches).toHaveLength(2);
+  await next.goto(url + '#/space/actions');
+  await expect(next.getByRole('heading', { name: '行动回顾', exact: true })).toBeVisible();
   await next.goto(url + '#/space/backup');
   await expect(next.locator('.install-app')).toContainText('离线资源已就绪');
   console.log(

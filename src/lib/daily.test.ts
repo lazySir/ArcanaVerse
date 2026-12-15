@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { baziDaily, meihuaDaily, tarotDaily } from '../engine/method-daily';
 import { TAROT_DECK } from '../engine/western';
-import { emptyDay, parseDailyEntries, parseDayEntry, upsertDay } from './daily';
+import { emptyDay, parseDailyEntries, parseDayEntry, upsertDay, parseDailyDrafts, dayVersion } from './daily';
 import { parseMethodSnapshot } from './method-snapshot';
 
 const date = '2026-12-12';
@@ -161,4 +161,17 @@ describe('method daily snapshots', () => {
 it('distinguishes missing daily storage from a truncated string', () => {
   expect(parseDailyEntries(null)).toEqual([]);
   expect(() => parseDailyEntries('')).toThrow('原数据已保留');
+});
+
+it('round-trips the daily draft base separately from saved content and older drafts', () => {
+  const day = { ...emptyDay(date), action: '确认行程', methodReading: undefined };
+  const digest = dayVersion(day);
+  expect(digest).toMatch(/^[0-9a-f]{16}$/);
+  expect(dayVersion(parseDailyEntries(JSON.stringify([day]))[0])).toBe(digest);
+  expect(dayVersion({ ...day, reflection: '已经联系' })).not.toBe(digest);
+  expect(parseDailyDrafts(JSON.stringify([day]))[0]).not.toHaveProperty('baseVersion');
+  const raw = JSON.stringify([{ ...day, baseVersion: digest }]);
+  expect(parseDailyDrafts(raw)[0].baseVersion).toBe(digest);
+  expect(parseDailyEntries(raw)[0]).not.toHaveProperty('baseVersion');
+  expect(() => parseDailyDrafts(JSON.stringify([{ ...day, baseVersion: 'bad' }]))).toThrow();
 });

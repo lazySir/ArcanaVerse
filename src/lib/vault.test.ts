@@ -224,6 +224,8 @@ describe('local-first restore', () => {
       [DECISION_KEY, JSON.stringify([note, {}])],
       [DECISION_KEY, JSON.stringify([note, note])],
       [DECISION_DRAFT_KEY, 'null'],
+      [DECISION_DRAFT_KEY, JSON.stringify({ ...note, baseVersion: false })],
+      [DAILY_DRAFT_KEY, JSON.stringify([{ ...day, baseVersion: 42 }])],
       [PROFILE_KEY, '{'],
       [FEEDBACK_KEY, '[{}]'],
     ]) {

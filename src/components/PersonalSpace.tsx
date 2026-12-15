@@ -18,6 +18,7 @@ import './space.css';
 const PersonalCalendar = lazy(() => import('./PersonalCalendar'));
 const LifeTimeline = lazy(() => import('./LifeTimeline'));
 const RelationshipReport = lazy(() => import('./RelationshipReport'));
+const ActionReview = lazy(() => import('./ActionReview'));
 const MonthReview = lazy(() => import('./MonthReview'));
 const LearningRoom = lazy(() => import('./LearningRoom'));
 const BackupVault = lazy(() => import('./BackupVault'));
@@ -26,6 +27,7 @@ const areas = [
   ['calendar', '个人日历'],
   ['timeline', '人生时间线'],
   ['relationships', '关系分析'],
+  ['actions', '行动回顾'],
   ['review', '月度复盘'],
   ['learn', '学习室'],
   ['backup', '备份与恢复'],
@@ -175,7 +177,7 @@ export default function PersonalSpace({ section, date }: { section: string; date
   }
   const needsProfiles = ['calendar', 'timeline', 'profiles', 'relationships'].includes(area);
   return (
-    <div className="space-panel page-in">
+    <div className="space-panel page-in" data-area={area}>
       <div className="page-heading">
         <div>
           <span className="eyebrow">YOUR PRIVATE COLLECTION</span>
@@ -223,6 +225,8 @@ export default function PersonalSpace({ section, date }: { section: string; date
             <BackupVault />
             <InstallApp />
           </>
+        ) : area === 'actions' ? (
+          <ActionReview />
         ) : area === 'review' ? (
           <MonthReview />
         ) : area === 'learn' ? (

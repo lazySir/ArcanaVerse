@@ -200,7 +200,13 @@ export default function MonthReview() {
         <div>
           <span className="eyebrow">A QUIET LOOK BACK</span>
           <h2>本月回看</h2>
-          <p>只整理你已经保存的内容，不替你把象征当成事实，也不从文字里推断命运。</p>
+          <p>
+            只整理你已经保存的内容。查看其他月份的待办，可前往
+            <a className="text-link" href="#/space/actions">
+              行动回顾
+            </a>
+            。
+          </p>
         </div>
         <label className="month-review-picker">
           <span>选择月份 · 东八区</span>

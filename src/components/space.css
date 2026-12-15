@@ -207,8 +207,14 @@
     font-size: 13px;
     padding: 6px 1px;
   }
-  .space-tabs a:last-child {
-    grid-column: 1 / -1;
+  .space-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .space-tabs a {
+    grid-column: span 2;
+  }
+  .space-tabs a:nth-last-child(-n + 2) {
+    grid-column: span 3;
   }
   .space-actions {
     gap: 6px 12px;

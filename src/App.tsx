@@ -102,6 +102,7 @@ function currentRoute() {
     date: validDailyDate(date) ? date : '',
     query: params.get('q') || '',
     tool: params.get('tool') || '',
+    review: params.get('review') === '1',
     note: params.get('note') || '',
     record: params.get('record') || '',
   };
@@ -414,7 +415,7 @@ export default function App() {
           <a href="#/sources" className="sidebar-foot">
             <span>ARCANAVERSE</span>
             <span>
-              v2.0 <ArrowUpRight size={11} />
+              v2.1 <ArrowUpRight size={11} />
             </span>
           </a>
         </div>
@@ -484,7 +485,11 @@ export default function App() {
                   </p>
                 }
               >
-                <TodayPage key={route.date} initialDate={route.date} />
+                <TodayPage
+                  key={`${route.date}-${route.review}`}
+                  initialDate={route.date}
+                  review={route.review}
+                />
               </Suspense>
             </ToolBoundary>
           ) : activePage === 'decisions' ? (
@@ -497,7 +502,8 @@ export default function App() {
                 }
               >
                 <DecisionNotebook
-                  key={`${route.tool}-${route.record}-${route.note}`}
+                  key={`${route.tool}-${route.record}-${route.note}-${route.review}`}
+                  review={route.review}
                   noteId={route.note}
                   toolId={route.tool}
                   recordId={route.record}
@@ -1177,6 +1183,7 @@ function RecordsPage({
           </h1>
           <p>把一次探索留下来。记录与收藏仅保存在当前浏览器中。</p>
           <div className="personal-links">
+            <a href="#/space/actions">行动回顾</a>
             <a href="#/space/review">月度复盘</a>
             <a href="#/space/backup">加密备份与恢复</a>
           </div>

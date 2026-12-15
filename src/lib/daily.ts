@@ -1,3 +1,4 @@
+import { snapshotKey } from './snapshot-key';
 import { validDailyDate } from './daily-date';
 import { TAROT_DECK } from '../engine/western';
 import type { MethodDailyReading } from '../engine/method-daily';
@@ -128,7 +129,19 @@ export function parseDayEntry(value: unknown): DayEntry | null {
     ...(reading ? { reading } : {}),
   };
 }
+export type DailyDraft = DayEntry & { baseVersion?: string | null };
+
+export function dayVersion(day?: DayEntry) {
+  return day ? snapshotKey(JSON.stringify(parseDayEntry(day))) : null;
+}
+
 export function parseDailyEntries(raw: string | null): DayEntry[] {
+  return parseCollection(raw, false);
+}
+export function parseDailyDrafts(raw: string | null): DailyDraft[] {
+  return parseCollection(raw, true);
+}
+function parseCollection(raw: string | null, drafts: boolean): DailyDraft[] {
   if (raw === null) return [];
   if (raw.length > 500_000) throw new Error('今日记录超过读取上限，原数据已保留。请先导出原数据。');
   let values: unknown;
@@ -139,10 +152,16 @@ export function parseDailyEntries(raw: string | null): DayEntry[] {
   }
   if (!Array.isArray(values) || values.length > 60)
     throw new Error('今日记录格式无法识别，原数据已保留。请先导出原数据。');
-  const entries = values.map(parseDayEntry);
+  const entries = values.map((value) => {
+    const entry = parseDayEntry(value);
+    if (!entry || !drafts || value.baseVersion === undefined) return entry;
+    const base: unknown = value.baseVersion;
+    if (base !== null && (typeof base !== 'string' || !/^[a-f0-9]{16}$/.test(base))) return null;
+    return { ...entry, baseVersion: base };
+  });
   if (entries.some((entry) => !entry) || new Set(entries.map((entry) => entry!.date)).size !== entries.length)
     throw new Error('部分今日记录无法读取，原数据已保留。请先导出原数据。');
-  return entries as DayEntry[];
+  return entries as DailyDraft[];
 }
 export function upsertDay(entries: DayEntry[], entry: DayEntry): DayEntry[] {
   if (!parseDayEntry(entry)) throw new Error('今日记录包含无效内容。');

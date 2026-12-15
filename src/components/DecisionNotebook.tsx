@@ -1,5 +1,5 @@
 import { useQuestion } from '../lib/question';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Download, FilePenLine, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import type { SavedRecord } from '../lib/storage';
@@ -8,12 +8,15 @@ import { toolDefinitions } from '../data/tools';
 import {
   createDecision,
   DECISION_DRAFT_KEY,
+  DECISION_DRAFT_MAX,
   DECISION_KEY,
   DECISION_LIMIT,
   DECISION_RECOVERY_KEY,
   DECISION_STORE_MAX,
   decisionChecklist,
   decisionStoreNeedsRecovery,
+  parseDecisionDraft,
+  decisionVersion,
   parseDecision,
   parseDecisions,
   validReviewDate,
@@ -23,10 +26,25 @@ import './decision-notebook.css';
 
 // A storage-blocked browser can still preserve the active draft across SPA routes.
 // This deliberately stays in memory only; page reload/close is guarded separately.
-let volatileDraft: DecisionNote | undefined;
-let volatileDraftPersisted = true;
+type OpenDraft = {
+  note: DecisionNote;
+  baseVersion: string | null;
+  expectedRaw: string | null;
+  persisted: boolean;
+};
+let volatileDraft: OpenDraft | undefined;
+function clearDraft() {
+  const owned = volatileDraft?.expectedRaw;
+  volatileDraft = undefined;
+  if (!owned) return;
+  try {
+    if (localStorage.getItem(DECISION_DRAFT_KEY) === owned) localStorage.removeItem(DECISION_DRAFT_KEY);
+  } catch {
+    /* The original draft is still available for recovery. */
+  }
+}
 function guardUnpersistedDraft(event: BeforeUnloadEvent) {
-  if (!volatileDraft || volatileDraftPersisted) return;
+  if (!volatileDraft || volatileDraft.persisted) return;
   event.preventDefault();
   event.returnValue = '';
 }
@@ -36,7 +54,7 @@ hot?.dispose(() => window.removeEventListener('beforeunload', guardUnpersistedDr
 
 function initialState(toolId?: string, record?: SavedRecord) {
   let notes: DecisionNote[] = [],
-    draft: DecisionNote | undefined = volatileDraft,
+    draft = volatileDraft,
     error = '',
     hasRecovery = false;
   try {
@@ -46,11 +64,25 @@ function initialState(toolId?: string, record?: SavedRecord) {
     if (decisionStoreNeedsRecovery(raw))
       error = '部分本机手记数据格式无法读取。保存前会先保留完整原始备份；也可以先自行导出。';
     const draftRaw = localStorage.getItem(DECISION_DRAFT_KEY);
-    if (!draft && draftRaw && draftRaw.length < 200_000) {
+    if (!draft && draftRaw !== null) {
       try {
-        draft = parseDecision(JSON.parse(draftRaw), true);
+        const parsed = parseDecisionDraft(draftRaw);
+        const saved = notes.find((item) => item.id === parsed.note.id);
+        // A v2.0 draft kept the original timestamp until the note was explicitly saved.
+        const legacyBase =
+          saved && saved.updatedAt === parsed.note.updatedAt
+            ? decisionVersion(saved)
+            : !saved && parsed.note.createdAt === parsed.note.updatedAt
+              ? null
+              : 'unknown';
+        draft = {
+          note: parsed.note,
+          baseVersion: parsed.baseVersion === undefined ? legacyBase : parsed.baseVersion,
+          expectedRaw: draftRaw,
+          persisted: true,
+        };
       } catch {
-        /* Invalid drafts never enter the editor. */
+        error = '原有手记草稿无法读取。已保留原文，请到「备份与恢复」检查。';
       }
     }
   } catch {
@@ -58,7 +90,8 @@ function initialState(toolId?: string, record?: SavedRecord) {
   }
   return {
     notes,
-    note: draft || createDecision(toolId, record),
+    draft,
+    note: draft?.note || createDecision(toolId, record),
     recovered: Boolean(draft),
     error,
     hasRecovery,
@@ -75,11 +108,13 @@ const dateText = (date: string) =>
 export default function DecisionNotebook({
   toolId,
   noteId,
+  review,
   recordId,
   records,
 }: {
   toolId?: string;
   noteId?: string;
+  review?: boolean;
   recordId?: string;
   records: SavedRecord[];
 }) {
@@ -90,9 +125,12 @@ export default function DecisionNotebook({
     return {
       ...initial,
       note: (!initial.recovered && selected) || initial.note,
+      baseVersion: initial.draft ? initial.draft.baseVersion : decisionVersion(selected),
       requested: initial.recovered && selected?.id !== initial.note.id ? selected : undefined,
     };
   });
+  const baseVersion = useRef(initial.baseVersion);
+  const [conflict, setConflict] = useState(false);
   const [notes, setNotes] = useState(initial.notes);
   const incoming = useQuestion('decisions');
   const [note, setNote] = useState(() =>
@@ -103,19 +141,35 @@ export default function DecisionNotebook({
   const [error, setError] = useState(initial.error);
   const [draftStatus, setDraftStatus] = useState(initial.recovered ? '已恢复上次未保存的草稿。' : '');
   const [pending, setPending] = useState<DecisionNote | null>(initial.requested ?? null);
-  const [deleting, setDeleting] = useState('');
+  const [deleting, setDeleting] = useState<DecisionNote>();
   const [removingOption, setRemovingOption] = useState<number | null>(null);
-  const [draftPersisted, setDraftPersisted] = useState(initial.recovered);
+  const [draftPersisted, setDraftPersisted] = useState(initial.draft?.persisted ?? false);
   const [leaveHref, setLeaveHref] = useState('');
   const [hasRecovery, setHasRecovery] = useState(initial.hasRecovery);
   const titleInput = useRef<HTMLInputElement>(null);
   const formTop = useRef<HTMLHeadingElement>(null);
   const leaveDialog = useRef<HTMLDivElement>(null);
   const switchDialog = useRef<HTMLDivElement>(null);
+  const saveError = useRef<HTMLDivElement>(null);
   const optionDialog = useRef<HTMLDivElement>(null);
   const serialized = JSON.stringify(note),
     dirty = serialized !== baseline;
-  const existing = notes.some((item) => item.id === note.id);
+  const currentNote = notes.find((item) => item.id === note.id);
+  const existing = !!currentNote;
+  const currentVersion = useMemo(() => decisionVersion(currentNote), [currentNote]);
+  const stale = currentVersion !== baseVersion.current;
+  const inReview = review && noteId === note.id && existing;
+  const needsReviewFocus = useRef(!!review);
+  useEffect(() => {
+    if (!inReview || pending || !needsReviewFocus.current) return;
+    const frame = requestAnimationFrame(() => {
+      needsReviewFocus.current = false;
+      const field = document.getElementById(note.reviewDate ? 'dn-review' : 'dn-review-date');
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inReview, pending, note.reviewDate]);
   const sourceTool = toolDefinitions.find((tool) => tool.id === note.toolId);
   useEffect(() => {
     if (!leaveHref) return;
@@ -147,34 +201,41 @@ export default function DecisionNotebook({
 
   useEffect(() => {
     if (!dirty) {
-      if (volatileDraft?.id === note.id) {
-        const previousDraft = JSON.stringify(volatileDraft);
-        volatileDraft = undefined;
-        volatileDraftPersisted = true;
-        try {
-          if (localStorage.getItem(DECISION_DRAFT_KEY) === previousDraft)
-            localStorage.removeItem(DECISION_DRAFT_KEY);
-        } catch {
-          /* No pending changes remain in this editor. */
-        }
-      }
+      if (volatileDraft?.note.id === note.id) clearDraft();
       setDraftStatus('');
       setDraftPersisted(false);
       return;
     }
-    volatileDraft = note;
-    volatileDraftPersisted = false;
+    const previous = volatileDraft ?? (initial.draft?.note === note ? initial.draft : undefined);
+    const expectedRaw = previous?.expectedRaw ?? null;
+    volatileDraft = { note, baseVersion: baseVersion.current, expectedRaw, persisted: false };
     try {
-      localStorage.setItem(DECISION_DRAFT_KEY, serialized);
-      volatileDraftPersisted = true;
+      const current = localStorage.getItem(DECISION_DRAFT_KEY);
+      if (current !== expectedRaw) {
+        setDraftPersisted(false);
+        setDraftStatus('本机草稿已有变化。当前修改只在本页保留，请保存手记或导出。');
+        return;
+      }
+      // Opening a recovered draft is read-only, including legacy backups with additional fields.
+      const raw =
+        previous?.note === note && current !== null && previous.persisted
+          ? current
+          : JSON.stringify({ ...note, baseVersion: baseVersion.current });
+      if (raw.length >= DECISION_DRAFT_MAX) throw new Error('草稿过大');
+      if (current !== raw) localStorage.setItem(DECISION_DRAFT_KEY, raw);
+      volatileDraft = { note, baseVersion: baseVersion.current, expectedRaw: raw, persisted: true };
       setDraftPersisted(true);
-      setDraftStatus('未正式保存的内容已暂存本机，返回此页可继续。');
+      setDraftStatus(
+        previous?.note === note && initial.recovered
+          ? '已恢复上次未保存的草稿。'
+          : '未正式保存的内容已暂存本机，返回此页可继续。',
+      );
     } catch {
       setDraftPersisted(false);
       setDraftStatus('草稿暂存失败。内容只在本次打开的页面内保留，关闭或刷新前请导出。');
       setError('当前浏览器无法保存草稿，请先导出当前手记。');
     }
-  }, [serialized, dirty, note]);
+  }, [serialized, dirty, note, initial]);
   useEffect(() => {
     if (!dirty || draftPersisted) return;
     const guard = (event: MouseEvent) => {
@@ -192,7 +253,16 @@ export default function DecisionNotebook({
   }, [dirty, draftPersisted]);
   useEffect(() => {
     const refresh = (event: StorageEvent) => {
-      if (event.key === DECISION_KEY) {
+      if (
+        (event.key === DECISION_DRAFT_KEY || event.key === null) &&
+        volatileDraft &&
+        volatileDraft.expectedRaw !== event.newValue
+      ) {
+        volatileDraft.persisted = false;
+        setDraftPersisted(false);
+        setDraftStatus('本机草稿已在其他页面更改。当前修改只在本页保留，请保存手记或导出。');
+      }
+      if (event.key === DECISION_KEY || event.key === null) {
         setNotes(parseDecisions(event.newValue));
         setMessage('已同步此浏览器其他页面保存的手记；当前编辑内容已保留。');
       }
@@ -211,17 +281,10 @@ export default function DecisionNotebook({
       note.options.map((option, i) => (i === index ? { ...option, [key]: value } : option)),
     );
   }
-  function clearDraft() {
-    volatileDraft = undefined;
-    volatileDraftPersisted = true;
-    try {
-      localStorage.removeItem(DECISION_DRAFT_KEY);
-    } catch {
-      /* Saved notes and exports remain usable. */
-    }
-  }
   function open(next: DecisionNote) {
     clearDraft();
+    baseVersion.current = next.title ? decisionVersion(next) : null;
+    setConflict(false);
     setNote(next);
     setBaseline(JSON.stringify(next));
     setPending(null);
@@ -236,7 +299,9 @@ export default function DecisionNotebook({
     if (dirty) setPending(next);
     else open(next);
   }
-  function save(): boolean {
+  function save(mode: 'save' | 'copy' | 'review' = 'save'): boolean {
+    const asCopy = mode === 'copy';
+    const markReviewed = mode === 'review';
     if (!note.title.trim()) {
       setError('请先填写决策问题，再保存手记。');
       titleInput.current?.focus();
@@ -246,17 +311,39 @@ export default function DecisionNotebook({
       setError('请填写有效的复盘日期。');
       return false;
     }
-    const saved = { ...note, title: note.title.trim(), updatedAt: new Date().toISOString() };
     try {
+      const now = new Date().toISOString();
+      const saved: DecisionNote = {
+        ...note,
+        status: markReviewed ? 'reviewed' : note.status,
+        title: note.title.trim(),
+        updatedAt: now,
+        ...(asCopy ? { id: crypto.randomUUID(), createdAt: now } : {}),
+      };
+      if (!parseDecision(saved)) {
+        setError('手记中有无法保存的字段，请检查资料或导出当前手记。');
+        return false;
+      }
       const raw = localStorage.getItem(DECISION_KEY);
       const latest = parseDecisions(raw);
-      if (!latest.some((item) => item.id === note.id) && latest.length >= DECISION_LIMIT) {
+      if (new Set(latest.map((item) => item.id)).size !== latest.length) {
+        setError('手记编号重复，已暂停保存。请到「备份与恢复」导出原文。');
+        return false;
+      }
+      const original = latest.find((item) => item.id === saved.id);
+      if (decisionVersion(original) !== (asCopy ? null : baseVersion.current)) {
+        setNotes(latest);
+        setConflict(true);
+        setError('这条手记已在其他页面修改或删除。当前编辑内容已保留，未覆盖本机版本。');
+        return false;
+      }
+      if (!original && latest.length >= DECISION_LIMIT) {
         setError('本机已保留 100 条手记。请导出并删除不再需要的手记后再保存。');
         return false;
       }
       if (decisionStoreNeedsRecovery(raw)) {
         const previousBackup = localStorage.getItem(DECISION_RECOVERY_KEY);
-        if (previousBackup && previousBackup !== raw) {
+        if (previousBackup !== null && previousBackup !== raw) {
           setError(
             '已有一份不同的原始备份。为保留两份数据，当前内容暂不覆盖旧库；请导出当前手记和原始备份。',
           );
@@ -274,35 +361,68 @@ export default function DecisionNotebook({
         );
         return false;
       }
+      if (localStorage.getItem(DECISION_KEY) !== raw) {
+        setError('手记库刚刚发生变化，请核对后再保存。');
+        return false;
+      }
       localStorage.setItem(DECISION_KEY, payload);
+      baseVersion.current = decisionVersion(saved);
+      setConflict(false);
+      setPending(null);
       setNotes(next);
       setNote(saved);
       setBaseline(JSON.stringify(saved));
       clearDraft();
       setError('');
       setDraftStatus('');
-      setMessage('手记已保存到本机。你可以随时补充和复盘。');
+      setMessage(
+        asCopy
+          ? '已另存为新手记。'
+          : markReviewed
+            ? '已保存复盘并移出待回顾清单。'
+            : '手记已保存到本机。你可以随时补充和复盘。',
+      );
       return true;
     } catch {
       setError('保存未成功，当前内容仍在编辑器中。请导出当前手记，避免丢失。');
       return false;
     }
   }
+  function quickSave(mode: 'save' | 'review') {
+    if (save(mode)) return;
+    requestAnimationFrame(() => {
+      saveError.current?.focus({ preventScroll: true });
+      saveError.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     save();
   }
-  function remove(id: string) {
+  function remove(expected: DecisionNote) {
+    const { id } = expected;
     try {
       const raw = localStorage.getItem(DECISION_KEY);
       if (decisionStoreNeedsRecovery(raw)) {
         setError('原有手记库含无法读取的数据，删除可能丢失其他内容。请先导出原始备份。');
         return;
       }
-      const next = parseDecisions(raw).filter((item) => item.id !== id);
+      const current = parseDecisions(raw);
+      if (decisionVersion(current.find((item) => item.id === id)) !== decisionVersion(expected)) {
+        setNotes(current);
+        setDeleting(undefined);
+        setError('这条手记有变化，删除已取消。请核对最新内容。');
+        return;
+      }
+      if (localStorage.getItem(DECISION_KEY) !== raw) {
+        setDeleting(undefined);
+        setError('手记库刚刚发生变化，请核对后再删除。');
+        return;
+      }
+      const next = current.filter((item) => item.id !== id);
       localStorage.setItem(DECISION_KEY, JSON.stringify(next));
       setNotes(next);
-      setDeleting('');
+      setDeleting(undefined);
       if (note.id === id) open(createDecision(toolId, linked));
       setMessage('这条手记已从本机删除。');
     } catch {
@@ -340,6 +460,14 @@ export default function DecisionNotebook({
           手记只记录你提供的信息。卦象、牌面和传统排盘可以作为思考提示，不能充当现实事实、成功概率或替你作出选择。
         </p>
       </div>
+      {review && !initial.notes.some((item) => item.id === noteId) && (
+        <p className="dn-recovery">
+          原手记已删除或无法读取。
+          <a className="text-link" href="#/space/actions">
+            返回行动回顾
+          </a>
+        </p>
+      )}
       <div className="dn-layout">
         <aside className="dn-shelf" aria-labelledby="dn-list-title">
           <div className="dn-shelf-heading">
@@ -358,8 +486,8 @@ export default function DecisionNotebook({
           {notes.length ? (
             <>
               <ul className="dn-notes">
-                {notes.map((item) => (
-                  <li key={item.id} className={item.id === note.id ? 'is-current' : ''}>
+                {notes.map((item, index) => (
+                  <li key={`${item.id}-${index}`} className={item.id === note.id ? 'is-current' : ''}>
                     <button
                       type="button"
                       className="dn-note-open"
@@ -379,24 +507,24 @@ export default function DecisionNotebook({
                       type="button"
                       className="icon-button"
                       aria-label={`删除手记：${item.title}`}
-                      onClick={() => setDeleting(item.id)}
+                      onClick={() => setDeleting(item)}
                     >
                       <Trash2 size={16} />
                     </button>
-                    {deleting === item.id && (
+                    {deleting?.id === item.id && (
                       <div className="dn-confirm" role="alert">
                         <p>删除后无法恢复。如果正在编辑此手记，未保存的内容也会一并移除。</p>
                         <button
                           type="button"
                           className="button danger compact"
-                          onClick={() => remove(item.id)}
+                          onClick={() => remove(deleting)}
                         >
                           确认删除手记
                         </button>
                         <button
                           type="button"
                           className="button secondary compact"
-                          onClick={() => setDeleting('')}
+                          onClick={() => setDeleting(undefined)}
                         >
                           保留手记
                         </button>
@@ -436,7 +564,9 @@ export default function DecisionNotebook({
                 {existing ? '继续这份手记' : '写下一个决策'}
               </h2>
             </div>
-            <span className="dn-save-state">{dirty ? '有未保存修改' : existing ? '已保存' : '新手记'}</span>
+            <span className="dn-save-state">
+              {stale ? '本机版本有变' : dirty ? '有未保存修改' : existing ? '已保存' : '新手记'}
+            </span>
           </div>
           {initial.recovered && draftStatus.startsWith('已恢复') && (
             <p className="dn-recovery">{draftStatus}</p>
@@ -461,7 +591,7 @@ export default function DecisionNotebook({
                 type="button"
                 className="button primary compact"
                 onClick={() => {
-                  if (save()) open(pending);
+                  if (save() && pending.id !== note.id) open(pending);
                 }}
               >
                 保存并继续
@@ -730,7 +860,19 @@ export default function DecisionNotebook({
                   </select>
                 </label>
               </div>
-              <p className="dn-help">复盘日期只用于你的记录，本页不会发送提醒。</p>
+              <p className="dn-help">
+                {inReview ? (
+                  `正在回顾「${note.title}」`
+                ) : (
+                  <>
+                    在
+                    <a href="#/space/actions" className="text-link">
+                      行动回顾
+                    </a>
+                    中查看所有复盘日期。本页不会发送提醒。
+                  </>
+                )}
+              </p>
               <label htmlFor="dn-review">复盘：实际发生了什么？</label>
               <textarea
                 id="dn-review"
@@ -739,6 +881,43 @@ export default function DecisionNotebook({
                 onChange={(e) => update('reviewNotes', e.target.value)}
                 placeholder="记录结果、与预想的差异，以及接下来会调整什么。"
               />
+              {inReview && (
+                <div className="dn-review-actions">
+                  {note.status === 'open' && note.reviewDate !== currentNote?.reviewDate && (
+                    <button
+                      type="button"
+                      className="button secondary compact"
+                      onClick={() => quickSave('save')}
+                    >
+                      保存复盘日期
+                    </button>
+                  )}
+                  {note.status === 'open' && note.reviewDate === currentNote?.reviewDate && (
+                    <button
+                      type="button"
+                      className="button primary compact"
+                      onClick={() => quickSave('review')}
+                    >
+                      保存并标为已复盘
+                    </button>
+                  )}
+                  {note.status === 'reviewed' && dirty && (
+                    <button
+                      type="button"
+                      className="button primary compact"
+                      onClick={() => quickSave('save')}
+                    >
+                      保存复盘
+                    </button>
+                  )}
+                  <a className="text-link" href="#/space/actions">
+                    返回行动回顾
+                  </a>
+                  {!dirty && !stale && message && (
+                    <span>{note.status === 'reviewed' ? '已复盘 · 已保存到本机' : '修改已保存到本机'}</span>
+                  )}
+                </div>
+              )}
             </section>
             <div className="dn-checklist">
               <h3>保存前可以再看一眼</h3>
@@ -755,8 +934,36 @@ export default function DecisionNotebook({
               <p>这是内容检查，不代表决策质量或成功概率。未填完也可以保存。</p>
             </div>
             {error && (
-              <div className="dn-error" role="alert">
+              <div className="dn-error" role="alert" tabIndex={-1} ref={saveError}>
                 <p>{error}</p>
+                {conflict && (
+                  <div className="dn-conflict-actions">
+                    <button className="button secondary compact" type="button" onClick={() => save('copy')}>
+                      另存为新手记
+                    </button>
+                    {currentNote && (
+                      <details>
+                        <summary>查看本机版本</summary>
+                        <strong>
+                          {currentNote.title} · {currentNote.status === 'reviewed' ? '已复盘' : '待复盘'}
+                        </strong>
+                        {currentNote.facts && <p>事实 · {currentNote.facts}</p>}
+                        {currentNote.unknowns && <p>待核实 · {currentNote.unknowns}</p>}
+                        {currentNote.priorities && <p>考虑条件 · {currentNote.priorities}</p>}
+                        {currentNote.options.map((option, index) => (
+                          <p key={index}>
+                            方案 {index + 1} ·{' '}
+                            {[option.name, option.benefits, option.costs].filter(Boolean).join(' / ') ||
+                              '未填写'}
+                          </p>
+                        ))}
+                        {currentNote.nextAction && <p>下一步 · {currentNote.nextAction}</p>}
+                        {currentNote.reviewDate && <p>复盘日期 · {currentNote.reviewDate}</p>}
+                        {currentNote.reviewNotes && <p>复盘 · {currentNote.reviewNotes}</p>}
+                      </details>
+                    )}
+                  </div>
+                )}
                 {(initial.error.includes('格式') || hasRecovery) && (
                   <button
                     type="button"
